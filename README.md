@@ -1,0 +1,84 @@
+# TamperSealButton
+
+A dark action button sealed under a tamper-evident security label, like the ones on server racks, meter boxes and warranty screws. The button does nothing until you grab the dog-eared corner and peel the label away. Its adhesive side reads VOID as it lifts, and past the tear point it rips free and the button comes alive. Click it and a fresh seal, with the next serial number, is pressed back on.
+
+Built with React, [Motion](https://motion.dev) and Tailwind CSS. The seal is drawn in SVG and follows the button's size.
+
+## Run the demo
+
+```bash
+pnpm install
+pnpm dev
+```
+
+## Use it in your project
+
+The component is one file: [`src/components/tamper-seal-button.tsx`](src/components/tamper-seal-button.tsx). Copy it into your project and install its dependencies:
+
+```bash
+pnpm add motion clsx tailwind-merge
+```
+
+It needs React 19.2 or later and Tailwind CSS v4. It imports `cn` from `@/lib/utils`, the usual shadcn/ui helper:
+
+```ts
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+```
+
+The focus ring uses the shadcn/ui `ring` and `background` theme colours. If your project doesn't define them, see [`src/index.css`](src/index.css).
+
+```tsx
+import { TamperSealButton } from "@/components/tamper-seal-button";
+
+export function DeleteProject() {
+  return (
+    <TamperSealButton
+      sealLabel="Peel to unlock"
+      onSealBreak={() => console.log("seal broken")}
+      onClick={() => deleteProject()}
+    >
+      Delete project
+    </TamperSealButton>
+  );
+}
+```
+
+## Props
+
+Any other `<button>` attributes are passed through to the button.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | `"Delete project"` | The action label, revealed once the seal is broken. |
+| `sealLabel` | `string` | `"Peel to unlock"` | Text printed on the seal. Also read out to screen readers while sealed. |
+| `serial` | `number` | `4213` | Serial number on the first seal. Every fresh seal counts up by one. |
+| `tearThreshold` | `number` | `0.4` | Share of the seal (0-1) that must be lifted on release for it to tear free. Lifting past 75% (or past the threshold, if higher) always tears. |
+| `resealAfter` | `number` | `1600` | Milliseconds after a click before a fresh seal goes back on. `0` leaves it unsealed. |
+| `onSealBreak` | `() => void` | - | Fired the moment the seal tears free. |
+| `onClick` | `React.MouseEventHandler` | - | Fired only once the seal is broken. Clicks on a sealed button never reach it. |
+| `className` | `string` | - | Extra classes for the button. Height classes such as `h-10` or `h-14` keep the seal in proportion. |
+
+## Good to know
+
+- Only the dog-eared corner is a handle. Hovering the seal lifts it a little, and a plain click tugs it to show where to grab.
+- Let go before the tear point and the label slaps back down. Past it, the seal rips off and flies away.
+- **Keyboard:** focusing the button lifts the corner, <kbd>Enter</kbd> or <kbd>Space</kbd> peels the seal, and pressing again fires the action. <kbd>Escape</kbd> cancels a peel in progress.
+- **Touch:** touch screens have no hover, so the corner tugs once when the button first scrolls into view. Peeling gives light haptic ticks where the browser supports them.
+- **Reduced motion:** the seal fades away and back instead of peeling, and the decorative effects are left out.
+- Works in light and dark mode, using Tailwind's `dark:` variant.
+- The flap may hang past the button's edge while you peel, so leave a little room around it.
+
+## Credits
+
+The padlock and dustbin icons are `lock-close` and `delete-dustbin-01` from the free [Pikaicons](https://pikaicons.com) set (MIT), inlined in the component.
+
+TamperSealButton is also proposed for [Evil Buttons](https://www.evilbuttons.com) in [shadcn-labs/evil-buttons#52](https://github.com/shadcn-labs/evil-buttons/pull/52).
+
+## License
+
+[MIT](LICENSE)
