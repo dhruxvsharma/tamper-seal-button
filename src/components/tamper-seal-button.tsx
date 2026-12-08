@@ -304,6 +304,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     const tornPointerRef = React.useRef<number | null>(null);
     /** False once unmounted, so a fade finishing late doesn't report the tear. */
     const mountedRef = React.useRef(false);
+    /** When the fresh seal goes back on, fixed at the click that fired the action. */
+    const resealAtRef = React.useRef(0);
     const animRef = React.useRef<AnimationPlaybackControls | null>(null);
     const holoAnimRef = React.useRef<AnimationPlaybackControls | null>(null);
     const flickTimerRef = React.useRef<number | null>(null);
@@ -364,11 +366,17 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       return () => observer.disconnect();
     }, []);
 
-    React.useEffect(() => {
+    // A layout effect, so the flag drops before React takes the button out of the DOM.
+    React.useLayoutEffect(() => {
       mountedRef.current = true;
-      const follow = followRef.current;
       return () => {
         mountedRef.current = false;
+      };
+    }, []);
+
+    React.useEffect(() => {
+      const follow = followRef.current;
+      return () => {
         animRef.current?.stop();
         holoAnimRef.current?.stop();
         if (flickTimerRef.current !== null) window.clearTimeout(flickTimerRef.current);
@@ -982,9 +990,9 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     const resealNow = React.useEffectEvent(reseal);
     React.useEffect(() => {
       if (state !== "fired") return;
-      const timer = window.setTimeout(resealNow, resealAfter);
+      const timer = window.setTimeout(resealNow, Math.max(0, resealAtRef.current - performance.now()));
       return () => window.clearTimeout(timer);
-    }, [state, resealAfter]);
+    }, [state]);
 
     const isTab = (target: EventTarget | null) =>
       target instanceof Element && target.closest("[data-seal-tab]") !== null;
@@ -1115,7 +1123,9 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
       onPointerDown?.(event);
       swallowClickRef.current = false;
-      tornPointerRef.current = null;
+      // The same pointer pressing again means its release was never seen; another
+      // finger landing doesn't end the first one's peel.
+      if (tornPointerRef.current === event.pointerId) tornPointerRef.current = null;
       if (disabled || stateRef.current !== "sealed" || !isTab(event.target)) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       animRef.current?.stop();
@@ -1325,7 +1335,10 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
           ],
           { duration: 460, delay: 60 },
         );
-        if (resealAfter > 0) go("fired");
+        if (resealAfter > 0) {
+          resealAtRef.current = event.timeStamp + resealAfter;
+          go("fired");
+        }
         return;
       }
       event.preventDefault();
