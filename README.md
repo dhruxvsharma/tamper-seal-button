@@ -19,7 +19,7 @@ The component is one file: [`src/components/tamper-seal-button.tsx`](src/compone
 pnpm add motion clsx tailwind-merge
 ```
 
-It needs React 19.2 or later and Tailwind CSS v4. It imports `cn` from `@/lib/utils`, the usual shadcn/ui helper:
+It needs React 19 and Tailwind CSS v4. It imports `cn` from `@/lib/utils`, the usual shadcn/ui helper:
 
 ```ts
 import { clsx, type ClassValue } from "clsx";

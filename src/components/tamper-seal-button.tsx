@@ -59,6 +59,18 @@ const SHACKLE_RISE = 3.4;
 /** Haptic pattern for the tear, in ms: a firm pulse, a beat, a lighter one. */
 const TEAR_BUZZ = [14, 40, 10];
 
+/**
+ * The value from the latest render, for timers and listeners that outlive the render
+ * that set them up. Works on every React 19 release (useEffectEvent needs 19.2).
+ */
+function useLatest<T>(value: T) {
+  const ref = React.useRef(value);
+  React.useLayoutEffect(() => {
+    ref.current = value;
+  });
+  return ref;
+}
+
 /*
  * The padlock and dustbin paths below come from the free Pikaicons set
  * (https://pikaicons.com, @pikaicons/core-free), under this licence:
@@ -309,6 +321,10 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     const mountedRef = React.useRef(false);
     /** A tear that finished while hidden, completed when the button shows again. */
     const pendingFinishRef = React.useRef<(() => void) | null>(null);
+    /** The tear in progress: completes it, wherever it has got to. */
+    const tearFinishRef = React.useRef<(() => void) | null>(null);
+    /** The consumer's callback as of the latest render, not the one the tear began in. */
+    const onSealBreakRef = useLatest(onSealBreak);
     /** When the fresh seal goes back on, fixed at the click that fired the action. */
     const resealAtRef = React.useRef(0);
     const animRef = React.useRef<AnimationPlaybackControls | null>(null);
@@ -391,6 +407,9 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         holoAnimRef.current?.stop();
         if (flickTimerRef.current !== null) window.clearTimeout(flickTimerRef.current);
         if (wakeTimerRef.current !== null) window.clearTimeout(wakeTimerRef.current);
+        // Hidden mid-tear (by Activity, say) cancels the timers and animations above, so
+        // the tear could never finish: keep it, to complete when the button shows again.
+        if (tearFinishRef.current) pendingFinishRef.current = tearFinishRef.current;
         if (follow.raf !== null) cancelAnimationFrame(follow.raf);
         if (escapeRef.current) window.removeEventListener("keydown", escapeRef.current);
       };
@@ -784,16 +803,20 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       const overlay = overlayRef.current;
 
       const finish = () => {
+        // Runs once, however many of the timer, the fade and a reveal call it.
+        if (tearFinishRef.current !== finish) return;
         // Out of the page: hold on to it. After a real unmount it is simply dropped,
-        // so the consumer hears nothing; Suspense showing the button again runs it.
+        // so the consumer hears nothing; the button showing again runs it.
         if (!mountedRef.current) {
           pendingFinishRef.current = finish;
           return;
         }
+        tearFinishRef.current = null;
         go("armed");
-        onSealBreak?.();
+        onSealBreakRef.current?.();
         wakeUp();
       };
+      tearFinishRef.current = finish;
 
       if (reduceMotion) {
         overlay
@@ -1001,12 +1024,12 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
 
     // The fresh seal goes on from the render it lands in, so it is laid to the button's
     // size at that moment, even if the button was resized while it stood open.
-    const resealNow = React.useEffectEvent(reseal);
+    const resealRef = useLatest(reseal);
     React.useEffect(() => {
       if (state !== "fired") return;
-      const timer = window.setTimeout(resealNow, Math.max(0, resealAtRef.current - performance.now()));
+      const timer = window.setTimeout(() => resealRef.current(), Math.max(0, resealAtRef.current - performance.now()));
       return () => window.clearTimeout(timer);
-    }, [state]);
+    }, [state, resealRef]);
 
     const isTab = (target: EventTarget | null) =>
       target instanceof Element && target.closest("[data-seal-tab]") !== null;
@@ -1377,7 +1400,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
      * Touch screens have no hover, so the corner never lifts to invite a grab. The first
      * time the button is mostly in view, it tugs once to show where the handle is.
      */
-    const hintTouch = React.useEffectEvent(() => {
+    const hintTouchRef = useLatest(() => {
       if (stateRef.current === "sealed" && !disabled && !dragRef.current) tug();
     });
     React.useEffect(() => {
@@ -1390,7 +1413,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
           if (!entry?.isIntersecting) return;
           observer.disconnect();
           // A beat after it settles into view, so the eye has landed on it first.
-          timer = window.setTimeout(hintTouch, 500);
+          timer = window.setTimeout(() => hintTouchRef.current(), 500);
         },
         { threshold: 0.75 },
       );
@@ -1399,7 +1422,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         observer.disconnect();
         if (timer !== null) window.clearTimeout(timer);
       };
-    }, [reduceMotion]);
+    }, [reduceMotion, hintTouchRef]);
 
     /** Keyboard focus lifts the corner as a hover does; a focus from a click doesn't. */
     const handleFocus = (event: React.FocusEvent<HTMLButtonElement>) => {
