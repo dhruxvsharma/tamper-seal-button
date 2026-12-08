@@ -302,8 +302,13 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
      * release belongs to the peel, so the click that follows must not fire the action.
      */
     const tornPointerRef = React.useRef<number | null>(null);
-    /** False once unmounted, so a fade finishing late doesn't report the tear. */
+    /**
+     * False while the button is out of the page: unmounted, or hidden by a Suspense
+     * boundary. A tear that finishes then is held in `pendingFinishRef` instead.
+     */
     const mountedRef = React.useRef(false);
+    /** A tear that finished while hidden, completed when the button shows again. */
+    const pendingFinishRef = React.useRef<(() => void) | null>(null);
     /** When the fresh seal goes back on, fixed at the click that fired the action. */
     const resealAtRef = React.useRef(0);
     const animRef = React.useRef<AnimationPlaybackControls | null>(null);
@@ -367,8 +372,13 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     }, []);
 
     // A layout effect, so the flag drops before React takes the button out of the DOM.
+    // Suspense reruns it when it shows hidden content again: a tear that finished in
+    // the meantime completes then, rather than leaving the button stuck mid-tear.
     React.useLayoutEffect(() => {
       mountedRef.current = true;
+      const pending = pendingFinishRef.current;
+      pendingFinishRef.current = null;
+      pending?.();
       return () => {
         mountedRef.current = false;
       };
@@ -774,8 +784,12 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       const overlay = overlayRef.current;
 
       const finish = () => {
-        // The fade's promise also settles when it is cancelled by an unmount.
-        if (!mountedRef.current) return;
+        // Out of the page: hold on to it. After a real unmount it is simply dropped,
+        // so the consumer hears nothing; Suspense showing the button again runs it.
+        if (!mountedRef.current) {
+          pendingFinishRef.current = finish;
+          return;
+        }
         go("armed");
         onSealBreak?.();
         wakeUp();
