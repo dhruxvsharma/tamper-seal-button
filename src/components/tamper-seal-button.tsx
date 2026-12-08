@@ -802,6 +802,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       go("tearing");
       const overlay = overlayRef.current;
 
+      /** Whether the seal's flight has started; a hide can stop the pull before it. */
+      let flown = false;
       const finish = () => {
         // Runs once, however many of the timer, the fade and a reveal call it.
         if (tearFinishRef.current !== finish) return;
@@ -812,6 +814,11 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
           return;
         }
         tearFinishRef.current = null;
+        if (!reduceMotion && !flown) {
+          // The pull never got to let go: drop the seal and the lean it left behind.
+          overlay?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
+          releaseTension();
+        }
         go("armed");
         onSealBreakRef.current?.();
         wakeUp();
@@ -858,6 +865,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       }
 
       tweenTo(target, { duration: 0.32, ease: [0.5, 0, 0.8, 0.4] }).finished.then(() => {
+        if (tearFinishRef.current !== finish) return;
+        flown = true;
         // Rip: the button recoils past centre and wobbles, flattening for a beat.
         releaseTension(1.4);
         squash(0.05, 0, 420);
@@ -1156,6 +1165,15 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       releaseTension();
       squash(0.035, 70, 340);
     };
+
+    const cancelPeelRef = useLatest(cancelPeel);
+    // Hidden (by Suspense or Activity) or removed mid-peel, the hand is gone and the
+    // pointer capture with it: lay the seal back down rather than leave it half-held.
+    React.useLayoutEffect(() => () => cancelPeelRef.current(false), [cancelPeelRef]);
+    // Disabled mid-peel: the pull stops there and the seal lays back down.
+    React.useLayoutEffect(() => {
+      if (disabled) cancelPeelRef.current(false);
+    }, [disabled, cancelPeelRef]);
 
     const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
       onPointerDown?.(event);
