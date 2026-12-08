@@ -59,10 +59,36 @@ const SHACKLE_RISE = 3.4;
 /** Haptic pattern for the tear, in ms: a firm pulse, a beat, a lighter one. */
 const TEAR_BUZZ = [14, 40, 10];
 
+/*
+ * The padlock and dustbin paths below come from the free Pikaicons set
+ * (https://pikaicons.com, @pikaicons/core-free), under this licence:
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Pikaicons
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 /**
- * lock-close (duotone) from the free Pikaicons set, https://pikaicons.com, drawn
- * inside the seal's SVG at (x, y) and `size` px. The free set is MIT licensed. The
- * shackle is drawn on its own so it can open as the seal is peeled.
+ * lock-close (duotone) from Pikaicons, drawn inside the seal's SVG at (x, y) and
+ * `size` px. The shackle is drawn on its own so it can open as the seal is peeled.
  */
 const SealLock = ({
   x,
@@ -103,10 +129,7 @@ const SealLock = ({
   </g>
 );
 
-/**
- * delete-dustbin-01 (duotone) from the free Pikaicons set, https://pikaicons.com.
- * The free set is MIT licensed.
- */
+/** delete-dustbin-01 (duotone) from Pikaicons. */
 const DustbinIcon = ({ className, live }: { className?: string; live: boolean }) => (
   // overflow-visible: the opening lid tilts up past the top of the 24px box.
   <svg aria-hidden viewBox="0 0 24 24" fill="none" className={cn("overflow-visible", className)}>
@@ -211,6 +234,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       onPointerLeave,
       onFocus,
       onBlur,
+      onKeyDown,
       className,
       disabled,
       type = "button",
@@ -273,8 +297,14 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     const glueLineRef = React.useRef<SVGLineElement | null>(null);
     /** Time of the last drag release; the click that follows it is not an activation. */
     const dragEndedAtRef = React.useRef(-Infinity);
+    /**
+     * The pointer still held down after its pull tore the seal off on its own. Its
+     * release belongs to the peel, so the click that follows must not fire the action.
+     */
+    const tornPointerRef = React.useRef<number | null>(null);
+    /** False once unmounted, so a fade finishing late doesn't report the tear. */
+    const mountedRef = React.useRef(false);
     const animRef = React.useRef<AnimationPlaybackControls | null>(null);
-    const timerRef = React.useRef<number | null>(null);
     const holoAnimRef = React.useRef<AnimationPlaybackControls | null>(null);
     const flickTimerRef = React.useRef<number | null>(null);
     /** The beat between the rip and the button waking up, while the seal is in the air. */
@@ -297,8 +327,20 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
 
     const setButtonRef = (node: HTMLButtonElement | null) => {
       buttonRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
+      if (typeof ref === "function") {
+        // React 19 callback refs may return their own cleanup; pass it on.
+        const cleanup: unknown = ref(node);
+        return () => {
+          buttonRef.current = null;
+          if (typeof cleanup === "function") cleanup();
+          else ref(null);
+        };
+      }
+      if (ref) ref.current = node;
+      return () => {
+        buttonRef.current = null;
+        if (ref) ref.current = null;
+      };
     };
 
     const go = (next: SealState) => {
@@ -322,18 +364,19 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       return () => observer.disconnect();
     }, []);
 
-    React.useEffect(
-      () => () => {
+    React.useEffect(() => {
+      mountedRef.current = true;
+      const follow = followRef.current;
+      return () => {
+        mountedRef.current = false;
         animRef.current?.stop();
         holoAnimRef.current?.stop();
-        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
         if (flickTimerRef.current !== null) window.clearTimeout(flickTimerRef.current);
         if (wakeTimerRef.current !== null) window.clearTimeout(wakeTimerRef.current);
-        if (followRef.current.raf !== null) cancelAnimationFrame(followRef.current.raf);
+        if (follow.raf !== null) cancelAnimationFrame(follow.raf);
         if (escapeRef.current) window.removeEventListener("keydown", escapeRef.current);
-      },
-      [],
-    );
+      };
+    }, []);
 
     /**
      * Draw the seal with its top-right corner pulled to `offset` (relative to
@@ -723,6 +766,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       const overlay = overlayRef.current;
 
       const finish = () => {
+        // The fade's promise also settles when it is cancelled by an unmount.
+        if (!mountedRef.current) return;
         go("armed");
         onSealBreak?.();
         wakeUp();
@@ -932,6 +977,15 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       }
     };
 
+    // The fresh seal goes on from the render it lands in, so it is laid to the button's
+    // size at that moment, even if the button was resized while it stood open.
+    const resealNow = React.useEffectEvent(reseal);
+    React.useEffect(() => {
+      if (state !== "fired") return;
+      const timer = window.setTimeout(resealNow, resealAfter);
+      return () => window.clearTimeout(timer);
+    }, [state, resealAfter]);
+
     const isTab = (target: EventTarget | null) =>
       target instanceof Element && target.closest("[data-seal-tab]") !== null;
 
@@ -965,10 +1019,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       draw(followRef.current.pos);
       // Past most of the way, the adhesive gives up on its own.
       if (liftedRef.current > Math.max(0.75, tearThreshold)) {
-        buzz(dragRef.current.pointerType, TEAR_BUZZ);
-        dragRef.current = null;
-        dragEndedAtRef.current = now;
-        tearOff();
+        tearInHand();
         return;
       }
       const settled =
@@ -1027,16 +1078,32 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     };
 
     /**
+     * The pull has lifted so much that the adhesive gives up while the hand still holds
+     * the seal. The peel is over, so Escape is let go; the pointer is still down, and
+     * its release (see endDrag) is the end of this peel rather than a press.
+     */
+    const tearInHand = () => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      buzz(drag.pointerType, TEAR_BUZZ);
+      stopEscape();
+      dragRef.current = null;
+      tornPointerRef.current = drag.pointerId;
+      dragEndedAtRef.current = performance.now();
+      tearOff();
+    };
+
+    /**
      * Escape mid-peel: the hand lets go, however far the label has come, and it lays back
      * down exactly as it does when released early. The click the eventual release would
      * fire is swallowed, so it doesn't also tug the corner.
      */
-    const cancelPeel = () => {
+    const cancelPeel = (swallowClick = true) => {
       stopEscape();
       if (!dragRef.current || stateRef.current !== "peeling") return;
       dragRef.current = null;
       dragEndedAtRef.current = performance.now();
-      swallowClickRef.current = true;
+      swallowClickRef.current = swallowClick;
       glueRef.current = { target: 0, shown: 0 };
       stopFollow();
       go("sealed");
@@ -1048,6 +1115,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
     const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
       onPointerDown?.(event);
       swallowClickRef.current = false;
+      tornPointerRef.current = null;
       if (disabled || stateRef.current !== "sealed" || !isTab(event.target)) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       animRef.current?.stop();
@@ -1169,17 +1237,18 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         setTension(clamp(torque * 7 * grip, 2.4), clamp(dx * 0.035 * grip, 3.5), clamp(dy * 0.035 * grip, 3));
       }
       // Past most of the way, the adhesive gives up on its own.
-      if (reduceMotion && liftedRef.current > Math.max(0.75, tearThreshold)) {
-        buzz(drag.pointerType, TEAR_BUZZ);
-        dragRef.current = null;
-        dragEndedAtRef.current = performance.now();
-        tearOff();
-      }
+      if (reduceMotion && liftedRef.current > Math.max(0.75, tearThreshold)) tearInHand();
     };
 
     const endDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
       // After an Escape, this release's click is swallowed; any later one goes through.
       if (swallowClickRef.current) window.setTimeout(() => (swallowClickRef.current = false), 0);
+      if (tornPointerRef.current === event.pointerId) {
+        // The seal already tore in the hand: this release (and its click) ends that peel.
+        tornPointerRef.current = null;
+        dragEndedAtRef.current = performance.now();
+        return;
+      }
       const drag = dragRef.current;
       if (!drag || drag.pointerId !== event.pointerId) return;
       stopEscape();
@@ -1256,10 +1325,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
           ],
           { duration: 460, delay: 60 },
         );
-        if (resealAfter > 0 && !event.defaultPrevented) {
-          go("fired");
-          timerRef.current = window.setTimeout(reseal, resealAfter);
-        }
+        if (resealAfter > 0) go("fired");
         return;
       }
       event.preventDefault();
@@ -1458,7 +1524,16 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         }}
         onPointerCancel={(event) => {
           onPointerCancel?.(event);
-          endDrag(event);
+          // The browser took the gesture away (a scroll, a system swipe): the peel was
+          // never finished, so the seal lays back down. No click follows a cancel.
+          if (tornPointerRef.current === event.pointerId) tornPointerRef.current = null;
+          if (dragRef.current?.pointerId === event.pointerId) cancelPeel(false);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          // Enter clicks on every key repeat. One held press must not peel the seal and
+          // then go on to fire the action: that takes a fresh press.
+          if (event.key === "Enter" && event.repeat) event.preventDefault();
         }}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
