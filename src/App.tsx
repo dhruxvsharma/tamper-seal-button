@@ -109,7 +109,7 @@ function Toolbar({ sound, onSound }: { sound: boolean; onSound: (on: boolean) =>
   }, [dark]);
   return (
     <div className="flex items-center gap-0.5">
-      <button type="button" aria-pressed={sound} aria-label="Sound" onClick={() => onSound(!sound)} className={cn(chip, "whitespace-nowrap", sound && "text-foreground")}>
+      <button type="button" aria-pressed={sound} aria-label="Sound effects" onClick={() => onSound(!sound)} className={cn(chip, "whitespace-nowrap", sound && "text-foreground")}>
         <Icon>{sound ? icons.soundOn : icons.soundOff}</Icon>
         <span aria-hidden className="hidden sm:inline">
           {sound ? "Sound on" : "Sound off"}
@@ -166,7 +166,7 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /** A variation in its own cell of the sheet. */
-function Cell({ fig, code, title, children }: { fig: string; code: string; title: string; children: React.ReactNode }) {
+function Cell({ fig, code, title, note, children }: { fig: string; code: string; title: string; note: string; children: React.ReactNode }) {
   return (
     <figure className="blueprint relative flex min-h-60 flex-col">
       <div className="flex items-center justify-between gap-3 px-4 pt-3.5 font-mono text-[0.68rem] uppercase tracking-wider text-faint">
@@ -174,7 +174,10 @@ function Cell({ fig, code, title, children }: { fig: string; code: string; title
         <span className="truncate normal-case tracking-normal">{code}</span>
       </div>
       <div className="flex flex-1 items-center justify-center px-6 py-10">{children}</div>
-      <figcaption className="px-4 pb-3.5 text-sm font-medium">{title}</figcaption>
+      <figcaption className="flex flex-col gap-0.5 px-4 pb-4 text-sm">
+        <span className="font-medium">{title}</span>
+        <span className="text-muted">{note}</span>
+      </figcaption>
     </figure>
   );
 }
@@ -221,12 +224,12 @@ function Pika({ name }: { name: keyof typeof pika }) {
 }
 
 const BEHAVIOUR: [keyof typeof pika, string, string][] = [
-  ["peel", "Peel", "Only the dog-eared corner is a handle. Hover lifts it a little; a click tugs it to show where to grab."],
-  ["tear", "Tear", "Let go early and the label slaps back down. Past the tear point it rips free and the button wakes up."],
-  ["reseal", "Reseal", "Click the action and a fresh seal, with the next serial number, is pressed back on."],
-  ["keyboard", "Keyboard", "Focus lifts the corner, Enter or Space peels, and Escape cancels a peel in progress."],
-  ["touch", "Touch", "The corner tugs once as it scrolls into view, and peeling gives light haptic ticks."],
-  ["still", "Reduced motion", "The seal fades away and back instead of peeling, and the decoration is left out."],
+  ["peel", "Peel", "Grab the dog-eared corner. Hovering lifts it a little, and a click tugs it to show you where to hold."],
+  ["tear", "Tear", "Let go early and the seal sticks back down. Pull past the tear point and it rips free."],
+  ["reseal", "Reseal", "Use the action and a fresh seal, with the next serial number, presses back on."],
+  ["keyboard", "Keyboard", "Focus lifts the corner. Enter or Space peels it, and Escape puts it back."],
+  ["touch", "Touch", "The corner tugs once when it scrolls into view, and peeling gives light haptic ticks."],
+  ["still", "Reduced motion", "The seal fades out and back in instead of peeling, without the extra effects."],
 ];
 
 const PROPS: [string, string, string][] = [
@@ -253,14 +256,11 @@ export function App() {
   return (
     <div className="relative mx-auto min-h-dvh max-w-[56rem] border-x border-line">
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-line bg-background/85 px-4 backdrop-blur sm:px-6">
-        <a href="#" className="flex items-center gap-2.5 text-[0.95rem] font-semibold tracking-tight">
-          <span aria-hidden className="grid size-6 place-items-center rounded-[5px] bg-foreground text-background">
-            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 6h10l4 4v8H5z" />
-              <path d="M15 6v4h4" />
-            </svg>
+        <a href="#" className="flex items-center gap-2.5" aria-label="Tamper Seal Button, back to top">
+          <img src="/favicon.svg" alt="" className="size-7 rounded-[7px]" />
+          <span className="font-mono text-[0.8rem] font-medium tracking-normal">
+            <span className="text-faint">&lt;</span>TamperSealButton<span className="text-faint"> /&gt;</span>
           </span>
-          TamperSealButton
         </a>
         <Toolbar sound={sound} onSound={toggleSound} />
       </header>
@@ -268,8 +268,8 @@ export function App() {
       {/* Fig. 1: the specimen, measured and annotated. */}
       <section className="blueprint relative flex h-[26rem] flex-col sm:h-[30rem]">
         <div className="flex items-center justify-between px-4 pt-3.5 font-mono text-[0.68rem] uppercase tracking-wider text-faint sm:px-6">
-          <span>Fig. 1 · Specimen</span>
-          <span className="tabular-nums">Serial 4213 →</span>
+          <span>Fig. 1 · Live specimen</span>
+          <span className="tabular-nums">Serial 4213</span>
         </div>
 
         <div className="flex flex-1 items-center justify-center">
@@ -298,13 +298,13 @@ export function App() {
               arrow="M12 50 C 30 46, 52 34, 70 16 M70 16 L 61 18 M70 16 L 69 25"
               delay={0.9}
             >
-              pull it slowly, sound on
+              turn sound on, pull slowly
             </Note>
             <TamperSealButton
               sound={sound}
               className="h-12"
-              onSealBreak={() => record("seal broken")}
-              onClick={() => record("delete project clicked")}
+              onSealBreak={() => record("seal torn off")}
+              onClick={() => record("Delete project pressed")}
             >
               Delete project
             </TamperSealButton>
@@ -314,7 +314,7 @@ export function App() {
         <div className="flex min-h-11 items-center justify-between gap-4 px-4 pb-3.5 font-mono text-[0.72rem] text-faint sm:px-6">
           <ol aria-live="polite" className="flex min-w-0 items-center gap-4">
             {log.length === 0 ? (
-              <li>› waiting for the seal to break</li>
+              <li>› sealed. peel the corner to unlock</li>
             ) : (
               log.map((line, index) => (
                 <li key={line.id} className={cn("shrink-0", index === 0 ? "text-foreground" : "hidden opacity-60 sm:block")}>
@@ -323,7 +323,7 @@ export function App() {
               ))
             )}
           </ol>
-          <span className="hidden shrink-0 sm:inline">tear point 40%</span>
+          <span className="hidden shrink-0 sm:inline">tears at 40% lifted</span>
         </div>
       </section>
 
@@ -331,21 +331,23 @@ export function App() {
 
       <section className="rule grid grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-10">
         <div className="flex flex-col gap-4">
-          <h1 className="text-balance text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[2.6rem]">
-            A dangerous button, sealed shut.
-          </h1>
-          <p className="max-w-[52ch] text-pretty leading-relaxed text-muted">
-            The action sits under a silver security label, like the ones on server racks and warranty screws.
-            Grab the dog-eared corner and peel. Its adhesive side reads VOID, and past the tear point it rips free.
-            Click it, and a fresh seal is pressed back on.
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.035em] sm:whitespace-nowrap sm:text-[2.75rem]">
+              Tamper Seal Button
+            </h1>
+            <p className="text-balance text-lg text-foreground/80">For the button nobody should press by accident.</p>
+          </div>
+          <p className="max-w-[54ch] text-pretty leading-relaxed text-muted">
+            Your riskiest action sits under a tamper-evident label, the kind on server racks and warranty screws.
+            Peel the corner to unlock it. Let go too early and it sticks back down. Use it, and a fresh seal goes back on.
           </p>
         </div>
         <div className="flex flex-col justify-end gap-3">
           <Install />
           <div className="flex items-center justify-between text-sm text-muted">
-            <span>One file · React 19 · Tailwind v4</span>
+            <span>One file · React 19 · Tailwind CSS v4</span>
             <a href={`${REPO}#use-it-in-your-project`} className="inline-flex items-center gap-1 font-medium text-foreground hover:underline hover:underline-offset-4">
-              Setup <Icon className="size-3.5">{icons.arrow}</Icon>
+              Setup guide <Icon className="size-3.5">{icons.arrow}</Icon>
             </a>
           </div>
         </div>
@@ -354,19 +356,19 @@ export function App() {
       <div className="rule hatch" />
 
       <section className="rule">
-        <h2 className="border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">Variations</h2>
+        <h2 className="border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">Variants</h2>
         <div className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3">
-          <Cell fig="2" code="resealAfter={0}" title="Stays open">
+          <Cell fig="2" code="resealAfter={0}" title="Stays open" note="Once torn, no new seal comes back.">
             <TamperSealButton sound={sound} resealAfter={0} sealLabel="Break seal to deploy">
               Deploy to production
             </TamperSealButton>
           </Cell>
-          <Cell fig="3" code="tearThreshold={0.65}" title="Stubborn adhesive">
+          <Cell fig="3" code="tearThreshold={0.65}" title="Stubborn adhesive" note="Has to be peeled further before it gives.">
             <TamperSealButton sound={sound} tearThreshold={0.65} sealLabel="Authorized only">
               Wipe database
             </TamperSealButton>
           </Cell>
-          <Cell fig="4" code='className="h-8"' title="Compact">
+          <Cell fig="4" code='className="h-8"' title="Compact" note="The seal scales with the button's height.">
             <TamperSealButton sound={sound} className="h-8" serial={1} sealLabel="Void if removed">
               Revoke keys
             </TamperSealButton>
@@ -407,9 +409,9 @@ export function App() {
             </tbody>
           </table>
           <p className="px-4 py-4 text-sm text-muted sm:px-6">
-            Other <code className="font-mono text-[0.8rem] text-foreground">&lt;button&gt;</code> attributes pass through.{" "}
+            Any other <code className="font-mono text-[0.8rem] text-foreground">&lt;button&gt;</code> attribute is passed through.{" "}
             <a href={`${REPO}#props`} className={link}>
-              All props
+              See all props
             </a>
           </p>
         </div>
@@ -419,12 +421,12 @@ export function App() {
 
       <footer className="rule flex flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          <kbd>Enter</kbd> peels, <kbd>Esc</kbd> cancels.
+          <kbd>Enter</kbd> to peel <span className="text-faint">·</span> <kbd>Esc</kbd> to cancel
         </p>
         <p className="flex flex-wrap gap-x-3 gap-y-1">
-          <span>MIT</span>
+          <span>MIT licensed</span>
           <a href={REPO} className="transition-colors hover:text-foreground">
-            GitHub
+            Source on GitHub
           </a>
           <a href="https://github.com/shadcn-labs/evil-buttons/pull/52" className="transition-colors hover:text-foreground">
             Proposed for Evil Buttons
