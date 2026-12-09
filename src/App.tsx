@@ -179,13 +179,54 @@ function Cell({ fig, code, title, children }: { fig: string; code: string; title
   );
 }
 
-const BEHAVIOUR: [string, string][] = [
-  ["Peel", "Only the dog-eared corner is a handle. Hover lifts it a little; a click tugs it to show where to grab."],
-  ["Tear", "Let go early and the label slaps back down. Past the tear point it rips free and the button wakes up."],
-  ["Reseal", "Click the action and a fresh seal, with the next serial number, is pressed back on."],
-  ["Keyboard", "Focus lifts the corner, Enter or Space peels, and Escape cancels a peel in progress."],
-  ["Touch", "The corner tugs once as it scrolls into view, and peeling gives light haptic ticks."],
-  ["Reduced motion", "The seal fades away and back instead of peeling, and the decoration is left out."],
+/**
+ * Pikaicons (free stroke set, MIT, pikaicons.com), inlined: tag, lock-open, refresh,
+ * keyboard-wireless, phone and pause-circle.
+ */
+const pika = {
+  peel: [
+    "m18.19 8.29-2.42-2.42c-1.11-1.11-1.67-1.67-2.32-2.05-.58-.34-1.21-.59-1.87-.72-.74-.15-1.53-.11-3.1-.03l-.82.05c-1.53.08-2.29.12-2.88.43-.52.28-.95.71-1.23 1.23-.31.59-.35 1.35-.43 2.88l-.05.82c-.08 1.57-.12 2.36.03 3.1.13.66.38 1.29.72 1.87.38.65.94 1.21 2.05 2.32l2.42 2.42c1.32 1.32 1.98 1.98 2.68 2.34 1.43.72 3.12.72 4.54 0 .71-.36 1.37-1.02 2.68-2.34 1.32-1.31 1.98-1.97 2.34-2.68.72-1.42.72-3.11 0-4.54-.36-.7-1.02-1.36-2.34-2.68",
+    "M9.49 8.49c0 .55-.45 1-1 1s-1-.45-1-1 .45-1 1-1 1 .45 1 1",
+    "M8.51 8.51h.02",
+  ],
+  tear: [
+    "M4.14 15.5c-.15-2-.23-3 .02-3.8.34-1.06 1.07-1.91 2.03-2.36.07-.04.15-.07.24-.1C7.11 9 8.03 9 9.7 9h4.6c1.67 0 2.59 0 3.27.24.09.03.17.06.24.1.96.45 1.69 1.3 2.03 2.36.25.8.17 1.8.02 3.8-.14 1.72-.2 2.58-.51 3.26-.41.9-1.12 1.6-1.99 1.97-.65.27-1.45.27-3.06.27H9.7c-1.61 0-2.41 0-3.06-.27-.87-.37-1.58-1.07-1.99-1.97-.31-.68-.37-1.54-.51-3.26",
+    "M12.93 14c0 .55-.42 1-.93 1s-.93-.45-.93-1 .42-1 .93-1 .93.45.93 1",
+    "M12 17v-2M6.43 9.24V9c0-3.31 2.49-6 5.57-6 .65 0 1.28.12 1.86.34",
+  ],
+  reseal: [
+    "M17.5 2.47c.51 1.19.86 2.44 1.05 3.73.03.22-.09.43-.3.51-.06.03-.12.05-.18.07M6.5 21.52c-.51-1.19-.86-2.44-1.05-3.72-.03-.22.09-.44.3-.52.06-.02.12-.05.18-.07m8.57-9.54c1.22-.15 2.42-.45 3.57-.89m0 0c-.57-.66-1.26-1.25-2.07-1.71C12.17 2.86 7.28 4.17 5.07 8c-1.01 1.75-1.28 3.74-.91 5.58m15.75-2.79c.27 1.73-.03 3.57-.98 5.21-2.21 3.82-7.1 5.13-10.93 2.92-.8-.46-1.5-1.04-2.07-1.71m3.57-.88c-1.22.14-2.42.44-3.57.88",
+  ],
+  keyboard: [
+    "M2 11.4c0-2.24 0-3.36.44-4.22.38-.75.99-1.36 1.74-1.74C5.04 5 6.16 5 8.4 5h7.2c2.24 0 3.36 0 4.22.44.75.38 1.36.99 1.74 1.74.44.86.44 1.98.44 4.22v1.2c0 2.24 0 3.36-.44 4.22-.38.75-.99 1.36-1.74 1.74-.86.44-1.98.44-4.22.44H8.4c-2.24 0-3.36 0-4.22-.44-.75-.38-1.36-.99-1.74-1.74C2 15.96 2 14.84 2 12.6z",
+    "M16 15H8M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01",
+  ],
+  touch: [
+    "M12 19h.01m-.61 3h1.2c2.24 0 3.36 0 4.22-.44.75-.38 1.36-.99 1.74-1.74.44-.86.44-1.98.44-4.22V8.4c0-2.24 0-3.36-.44-4.22-.38-.75-.99-1.36-1.74-1.74C15.96 2 14.84 2 12.6 2h-1.2c-2.24 0-3.36 0-4.22.44-.75.38-1.36.99-1.74 1.74C5 5.04 5 6.16 5 8.4v7.2c0 2.24 0 3.36.44 4.22.38.75.99 1.36 1.74 1.74.86.44 1.98.44 4.22.44",
+  ],
+  still: [
+    "M12 21.15c5.05 0 9.15-4.1 9.15-9.15S17.05 2.85 12 2.85 2.85 6.95 2.85 12s4.1 9.15 9.15 9.15",
+    "M9.5 9v6m5-6v6",
+  ],
+};
+
+function Pika({ name }: { name: keyof typeof pika }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" className="size-4">
+      {pika[name].map((d) => (
+        <path key={d} d={d} stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </svg>
+  );
+}
+
+const BEHAVIOUR: [keyof typeof pika, string, string][] = [
+  ["peel", "Peel", "Only the dog-eared corner is a handle. Hover lifts it a little; a click tugs it to show where to grab."],
+  ["tear", "Tear", "Let go early and the label slaps back down. Past the tear point it rips free and the button wakes up."],
+  ["reseal", "Reseal", "Click the action and a fresh seal, with the next serial number, is pressed back on."],
+  ["keyboard", "Keyboard", "Focus lifts the corner, Enter or Space peels, and Escape cancels a peel in progress."],
+  ["touch", "Touch", "The corner tugs once as it scrolls into view, and peeling gives light haptic ticks."],
+  ["still", "Reduced motion", "The seal fades away and back instead of peeling, and the decoration is left out."],
 ];
 
 const PROPS: [string, string, string][] = [
@@ -339,9 +380,14 @@ export function App() {
         <div className="border-b border-line md:border-b-0 md:border-r">
           <h2 className="border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">How it behaves</h2>
           <dl className="grid gap-x-8 gap-y-5 px-4 py-6 sm:grid-cols-2 sm:px-6">
-            {BEHAVIOUR.map(([term, text]) => (
-              <div key={term} className="flex flex-col gap-1">
-                <dt className="text-sm font-medium">{term}</dt>
+            {BEHAVIOUR.map(([icon, term, text]) => (
+              <div key={term} className="flex flex-col gap-1.5">
+                <dt className="flex items-center gap-2.5 text-sm font-medium">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line bg-panel text-muted shadow-[0_1px_0_var(--line)]">
+                    <Pika name={icon} />
+                  </span>
+                  {term}
+                </dt>
                 <dd className="text-pretty text-sm leading-relaxed text-muted">{text}</dd>
               </div>
             ))}
