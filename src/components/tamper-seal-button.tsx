@@ -26,6 +26,11 @@ export interface TamperSealButtonProps
   resealAfter?: number;
   /** Fired the moment the seal tears free and the button becomes live. */
   onSealBreak?: () => void;
+  /**
+   * Play synthesized sounds (Web Audio, no files): the adhesive crackling as it is
+   * peeled, the rip, the bin's lid, and a fresh seal being pressed back on.
+   */
+  sound?: boolean;
 }
 
 type Point = { x: number; y: number };
@@ -58,6 +63,344 @@ const shackle = (rise: number) =>
 const SHACKLE_RISE = 3.4;
 /** Haptic pattern for the tear, in ms: a firm pulse, a beat, a lighter one. */
 const TEAR_BUZZ = [14, 40, 10];
+
+/*
+ * Sound. Kept warm and soft on purpose: pure tones, noise only ever through a low-pass
+ * filter, and gentle attacks, so nothing is sharp on the ears. Nothing is loaded: one
+ * second of noise is made once and reused, starting at a random point each time so no
+ * two ticks sound alike.
+ */
+let audio: AudioContext | null = null;
+let noise: AudioBuffer | null = null;
+
+/** The shared audio context, woken up if the browser had it suspended. */
+function sfx() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") void audio.resume();
+    void loadPeel(audio);
+    return audio;
+  } catch {
+    // No audio available: the button still works silently.
+    return null;
+  }
+}
+
+function noiseFor(ctx: AudioContext) {
+  if (!noise || noise.sampleRate !== ctx.sampleRate) {
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return noise;
+}
+
+/** One burst of noise through a filter, `at` seconds from now. */
+function hiss(
+  ctx: AudioContext,
+  { at = 0, dur, freq, to, q = 1, gain, type = "bandpass", attack = 0.002 }: {
+    at?: number;
+    dur: number;
+    freq: number;
+    to?: number;
+    q?: number;
+    gain: number;
+    type?: BiquadFilterType;
+    attack?: number;
+  },
+) {
+  const t = ctx.currentTime + at;
+  const source = ctx.createBufferSource();
+  source.buffer = noiseFor(ctx);
+  const filter = ctx.createBiquadFilter();
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(freq, t);
+  if (to) filter.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const level = ctx.createGain();
+  level.gain.setValueAtTime(0.0001, t);
+  level.gain.linearRampToValueAtTime(gain, t + attack);
+  level.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  source.connect(filter).connect(level).connect(ctx.destination);
+  source.start(t, Math.random() * 0.8);
+  source.stop(t + dur + 0.02);
+}
+
+/** A soft low knock that drops in pitch, `at` seconds from now. */
+function knock(ctx: AudioContext, { at = 0, dur, freq, to, gain }: { at?: number; dur: number; freq: number; to: number; gain: number }) {
+  const t = ctx.currentTime + at;
+  const osc = ctx.createOscillator();
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const level = ctx.createGain();
+  level.gain.setValueAtTime(0.0001, t);
+  level.gain.linearRampToValueAtTime(gain, t + 0.004);
+  level.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(level).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+/**
+ * The peel, as it really sounds. Peeling adhesive is "crackling noise": a train of tiny
+ * fracture events, each a sharp click as a patch of glue snaps free. A slow pull gives
+ * sparse ticks, each with a short ring from the backing; a fast pull packs them so close
+ * they blur into a rasp. Most clicks are faint and a few are loud (their sizes follow a
+ * power law), and they come in clumps, as micro-slips gather into larger slips.
+ *
+ * This runs per sample in an AudioWorklet: random clicks at a rate set by the pull, with
+ * power-law sizes and clumped timing, each ringing through a few resonances of the
+ * sticker's backing, plus a faint rasp once they start to merge.
+ */
+const PEEL_WORKLET = `
+const band = (freq, q) => {
+  const w = 2 * Math.PI * freq / sampleRate, alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha;
+  return { b0: alpha / a0, b2: -alpha / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - alpha) / a0, x1: 0, x2: 0, y1: 0, y2: 0 };
+};
+const run = (f, x) => {
+  const y = f.b0 * x + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
+  f.x2 = f.x1; f.x1 = x; f.y2 = f.y1; f.y1 = y;
+  return y;
+};
+class TamperPeel extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name: "rate", defaultValue: 0, minValue: 0, maxValue: 6000, automationRate: "k-rate" },
+      { name: "level", defaultValue: 0, minValue: 0, maxValue: 1, automationRate: "k-rate" },
+    ];
+  }
+  constructor() {
+    super();
+    // The backing's own ring: a low papery body, a crisp middle, a little sheen.
+    this.modes = [band(1150, 7), band(2650, 10), band(4300, 9)];
+    this.gains = [0.6, 1.0, 0.7];
+    this.kick = 0;
+    this.clump = 1;
+    this.clumpLeft = 0;
+    this.slipLeft = 0;
+    this.slipSize = 0;
+    this.rasp = 0;
+    this.lp1 = 0;
+    this.lp2 = 0;
+    // Two gentle poles near 6 kHz: real peels recorded close sit mostly below ~6 kHz.
+    this.smooth = 1 - Math.exp((-2 * Math.PI * 6000) / sampleRate);
+    this.decay = Math.exp(-1 / (sampleRate * 0.00025));
+    this.port.onmessage = (event) => {
+      this.slipLeft = Math.floor(sampleRate * (0.012 + event.data * 0.02));
+      this.slipSize = event.data;
+    };
+  }
+  process(_inputs, outputs, params) {
+    const out = outputs[0][0];
+    const rate = params.rate[0];
+    const level = params.level[0];
+    const rasp = Math.min(1, rate / 1400) * 0.16;
+    for (let i = 0; i < out.length; i++) {
+      // Clumps: the glue gives in bursts, then holds for a moment.
+      if (--this.clumpLeft <= 0) {
+        this.clumpLeft = sampleRate * (0.008 + Math.random() * 0.03);
+        this.clump = Math.random() < 0.3 ? 2.6 : 0.35 + Math.random() * 0.6;
+      }
+      let chance = (rate * this.clump) / sampleRate;
+      let big = 1;
+      if (this.slipLeft > 0) {
+        this.slipLeft--;
+        chance += (900 + 1400 * this.slipSize) / sampleRate;
+        big = 1 + this.slipSize;
+      }
+      if (Math.random() < chance) {
+        // Power-law sizes: mostly faint ticks, now and then a loud pop.
+        const size = Math.min(1, 0.035 * Math.pow(Math.random(), -0.75)) * big;
+        this.kick += (Math.random() < 0.5 ? -1 : 1) * size;
+      }
+      const click = this.kick;
+      this.kick *= this.decay;
+      let ring = 0;
+      for (let m = 0; m < 3; m++) ring += run(this.modes[m], click) * this.gains[m];
+      // Once the clicks crowd together they smear into a rasp.
+      this.rasp += 0.25 * ((Math.random() * 2 - 1) - this.rasp);
+      const y = click * 0.14 + ring * 1.6 + this.rasp * rasp;
+      // Take the edge off the very top, the way a real room and mic would.
+      this.lp1 += this.smooth * (y - this.lp1);
+      this.lp2 += this.smooth * (this.lp1 - this.lp2);
+      out[i] = Math.tanh(this.lp2 * level * 1.6);
+    }
+    return true;
+  }
+}
+registerProcessor("tamper-peel", TamperPeel);
+`;
+
+let peelReady: Promise<boolean> | null = null;
+
+/** Load the crackle processor once per page; false if this browser can't. */
+function loadPeel(ctx: AudioContext) {
+  peelReady ??= (async () => {
+    try {
+      const url = URL.createObjectURL(new Blob([PEEL_WORKLET], { type: "text/javascript" }));
+      await ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  return peelReady;
+}
+
+const sounds = {
+  /** Without the worklet: a few soft ticks where the glue gives, as a fallback. */
+  crackle(strength: number) {
+    const ctx = sfx();
+    if (!ctx) return;
+    const ticks = 2 + Math.round(strength * 3);
+    for (let i = 0; i < ticks; i++) {
+      hiss(ctx, {
+        at: i * (0.004 + Math.random() * 0.012),
+        dur: 0.006 + Math.random() * 0.01,
+        freq: 1600 + Math.random() * 2400,
+        q: 4,
+        gain: 0.03 + Math.random() ** 3 * 0.12 * (0.5 + strength),
+      });
+    }
+  },
+  /** The sticker leaving the surface: the paper's soft flap of air as it goes. */
+  rip(soft = false) {
+    const ctx = sfx();
+    if (!ctx) return;
+    const scale = soft ? 0.6 : 1;
+    hiss(ctx, { dur: 0.16, freq: 1800, to: 350, type: "lowpass", gain: 0.06 * scale, attack: 0.006 });
+    knock(ctx, { dur: 0.05, freq: 140, to: 70, gain: 0.04 * scale });
+  },
+  /** The seal settling back down when let go too early: a soft, low pat. */
+  pat() {
+    const ctx = sfx();
+    if (!ctx) return;
+    hiss(ctx, { dur: 0.05, freq: 900, type: "lowpass", gain: 0.09, attack: 0.004 });
+    knock(ctx, { dur: 0.06, freq: 110, to: 60, gain: 0.05 });
+  },
+  /** A soft flick of the paper corner. */
+  flick() {
+    const ctx = sfx();
+    if (!ctx) return;
+    hiss(ctx, { dur: 0.03, freq: 2000, type: "lowpass", gain: 0.06, attack: 0.003 });
+  },
+  /** The bin's lid closing. */
+  lid() {
+    const ctx = sfx();
+    if (!ctx) return;
+    knock(ctx, { dur: 0.09, freq: 170, to: 70, gain: 0.24 });
+    hiss(ctx, { dur: 0.035, freq: 1200, type: "lowpass", gain: 0.12 });
+  },
+  /** A fresh seal: its edge touches down, then a thumb smooths it flat. */
+  press(contact: number, flat: number) {
+    const ctx = sfx();
+    if (!ctx) return;
+    hiss(ctx, { at: contact, dur: 0.06, freq: 1200, type: "lowpass", gain: 0.16, attack: 0.004 });
+    knock(ctx, { at: contact, dur: 0.07, freq: 120, to: 60, gain: 0.08 });
+    hiss(ctx, { at: contact + 0.03, dur: flat - contact, freq: 900, to: 1400, type: "lowpass", gain: 0.035, attack: 0.08 });
+    hiss(ctx, { at: flat, dur: 0.04, freq: 1000, type: "lowpass", gain: 0.08, attack: 0.004 });
+  },
+};
+
+/** The crackle of one peel, from grab to release. */
+type PeelVoice = {
+  /** Follow the pull: `speed` and the glue's `strain`, both 0-1. */
+  set: (speed: number, strain: number) => void;
+  /** A slip: the glue gives way in one go, a clump of louder pops. `size` 0-1. */
+  slip: (size: number) => void;
+  /** The final yank of a tear: the crackle crowds into a rip over `dur` seconds, then stops. */
+  yank: (dur: number) => void;
+  /** Let go: the crackle stops at once, as real tape does. */
+  stop: () => void;
+};
+
+function startPeelVoice(): PeelVoice | null {
+  const ctx = sfx();
+  if (!ctx) return null;
+  let node: AudioWorkletNode | null = null;
+  let done = false;
+  /** A yank asked for before the processor was ready (a keyboard tear). */
+  let queuedYank: number | null = null;
+  // What the pull asked for before the processor was ready.
+  let wanted = { rate: 0, level: 0 };
+  const out = ctx.createGain();
+  out.gain.value = 0.55;
+  out.connect(ctx.destination);
+  const param = (name: string) => node?.parameters.get(name);
+  const close = (at: number) => {
+    done = true;
+    window.setTimeout(() => {
+      node?.disconnect();
+      out.disconnect();
+    }, Math.max(0, (at - ctx.currentTime) * 1000) + 50);
+  };
+  void loadPeel(ctx).then((ok) => {
+    if (!ok || done) return;
+    node = new AudioWorkletNode(ctx, "tamper-peel");
+    param("rate")?.setValueAtTime(wanted.rate, ctx.currentTime);
+    param("level")?.setValueAtTime(wanted.level, ctx.currentTime);
+    node.connect(out);
+    if (queuedYank !== null) runYank(queuedYank);
+  });
+  const runYank = (dur: number) => {
+    const t = ctx.currentTime;
+    const rate = param("rate");
+    const level = param("level");
+    if (!rate || !level) return;
+    rate.cancelScheduledValues(t);
+    rate.setValueAtTime(Math.max(rate.value, 200), t);
+    rate.exponentialRampToValueAtTime(3200, t + dur);
+    level.cancelScheduledValues(t);
+    level.setValueAtTime(Math.max(level.value, 0.5), t);
+    level.linearRampToValueAtTime(1, t + dur * 0.7);
+    // The last of the glue goes at once: a final clump of pops, then nothing.
+    window.setTimeout(() => node?.port.postMessage(1), Math.max(0, dur * 1000 - 40));
+    level.setValueAtTime(1, t + dur);
+    level.linearRampToValueAtTime(0, t + dur + 0.025);
+    close(t + dur + 0.05);
+  };
+  return {
+    set(speed, strain) {
+      if (done) return;
+      const t = ctx.currentTime;
+      const moving = speed > 0.03;
+      // Still but under strain, the glue creaks now and then; still and slack is silent.
+      wanted = moving
+        ? { rate: 14 + 1700 * Math.min(1, speed) ** 1.6, level: 0.65 + 0.35 * Math.min(1, speed) }
+        : { rate: strain > 0.25 ? 5 : 0, level: strain > 0.25 ? 0.35 : 0 };
+      param("rate")?.setTargetAtTime(wanted.rate, t, 0.03);
+      param("level")?.setTargetAtTime(wanted.level, t, moving ? 0.02 : 0.08);
+    },
+    slip(size) {
+      if (done) return;
+      if (node) node.port.postMessage(size);
+      else sounds.crackle(size);
+    },
+    yank(dur) {
+      if (done || queuedYank !== null) return;
+      if (node) {
+        runYank(dur);
+        return;
+      }
+      // Still loading: run it the moment the processor is up, or fall back to ticks.
+      queuedYank = dur;
+      void loadPeel(ctx).then((ok) => {
+        if (ok) return;
+        sounds.crackle(1);
+        close(ctx.currentTime);
+      });
+    },
+    stop() {
+      if (done) return;
+      const t = ctx.currentTime;
+      const level = param("level");
+      level?.cancelScheduledValues(t);
+      level?.setTargetAtTime(0, t, 0.008);
+      close(t + 0.06);
+    },
+  };
+}
 
 /**
  * The value from the latest render, for timers and listeners that outlive the render
@@ -237,6 +580,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       tearThreshold = 0.4,
       resealAfter = 1600,
       onSealBreak,
+      sound = false,
       onClick,
       onPointerDown,
       onPointerMove,
@@ -314,6 +658,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
      * release belongs to the peel, so the click that follows must not fire the action.
      */
     const tornPointerRef = React.useRef<number | null>(null);
+    /** The continuous peel sound, while a peel is in hand and sound is on. */
+    const voiceRef = React.useRef<PeelVoice | null>(null);
     /**
      * False while the button is out of the page: unmounted, or hidden by a Suspense
      * boundary. A tear that finishes then is held in `pendingFinishRef` instead.
@@ -407,6 +753,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         holoAnimRef.current?.stop();
         if (flickTimerRef.current !== null) window.clearTimeout(flickTimerRef.current);
         if (wakeTimerRef.current !== null) window.clearTimeout(wakeTimerRef.current);
+        voiceRef.current?.stop();
+        voiceRef.current = null;
         // Hidden mid-tear (by Activity, say) cancels the timers and animations above, so
         // the tear could never finish: keep it, to complete when the button shows again.
         if (tearFinishRef.current) pendingFinishRef.current = tearFinishRef.current;
@@ -801,6 +1149,11 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       if (!size || stateRef.current === "tearing" || stateRef.current === "armed") return;
       go("tearing");
       const overlay = overlayRef.current;
+      // The final yank: the zip rushes up through the pull, then the release (see rip).
+      const voice = voiceRef.current ?? (sound && !reduceMotion ? startPeelVoice() : null);
+      voiceRef.current = null;
+      if (reduceMotion) voice?.stop();
+      else voice?.yank(0.3);
 
       /** Whether the seal's flight has started; a hide can stop the pull before it. */
       let flown = false;
@@ -826,6 +1179,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       tearFinishRef.current = finish;
 
       if (reduceMotion) {
+        if (sound) sounds.rip(true);
         overlay
           ?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" })
           .finished.then(finish, finish);
@@ -867,6 +1221,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       tweenTo(target, { duration: 0.32, ease: [0.5, 0, 0.8, 0.4] }).finished.then(() => {
         if (tearFinishRef.current !== finish) return;
         flown = true;
+        if (sound) sounds.rip();
         // Rip: the button recoils past centre and wobbles, flattening for a beat.
         releaseTension(1.4);
         squash(0.05, 0, 420);
@@ -913,6 +1268,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       // Laid flat while it comes down; the dog-ear only lifts once it is pressed on.
       draw(pose(reduceMotion ? REST : { x: 0, y: 0 }));
       if (reduceMotion) {
+        if (sound) sounds.press(0.12, 0.16);
         overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
         return;
       }
@@ -920,6 +1276,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       const DURATION = 760;
       const CONTACT = 0.36; // left edge touches down (~275ms)
       const FLAT = 0.74; // smoothed flat to the right edge (~560ms)
+      if (sound) sounds.press((DURATION * CONTACT) / 1000, (DURATION * FLAT) / 1000);
       // One transform list throughout, so every frame interpolates cleanly. Hinged on
       // the left edge: a negative rotateY lifts the right side towards the viewer.
       const pose3d = (x: number, y: number, scale: number, turnY: number, turnX: number) =>
@@ -1071,6 +1428,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       // The strands stretch out over a few frames as the strain builds.
       glueRef.current.shown += (glueRef.current.target - glueRef.current.shown) * Math.min(1, dt * 16);
       draw(followRef.current.pos);
+      voiceRef.current?.set(speedRef.current.value, glueRef.current.shown);
       // Past most of the way, the adhesive gives up on its own.
       if (liftedRef.current > Math.max(0.75, tearThreshold)) {
         tearInHand();
@@ -1081,6 +1439,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         Math.hypot(followRef.current.vel.x, followRef.current.vel.y) < 0.5 &&
         Math.abs(glueRef.current.target - glueRef.current.shown) < 0.01;
       if (!settled) followRef.current.raf = requestAnimationFrame(stepFollow);
+      else voiceRef.current?.set(0, glueRef.current.shown);
     };
 
     /**
@@ -1160,6 +1519,9 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       swallowClickRef.current = swallowClick;
       glueRef.current = { target: 0, shown: 0 };
       stopFollow();
+      voiceRef.current?.stop();
+      voiceRef.current = null;
+      if (sound) sounds.pat();
       go("sealed");
       springTo(restTarget(), true);
       releaseTension();
@@ -1177,6 +1539,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
 
     const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
       onPointerDown?.(event);
+      // Browsers only let audio start from a gesture; the crackles come from moves.
+      if (sound) sfx();
       swallowClickRef.current = false;
       // The same pointer pressing again means its release was never seen; another
       // finger landing doesn't end the first one's peel.
@@ -1205,6 +1569,8 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       followRef.current.target = { ...pinch };
       followRef.current.vel = { x: 0, y: 0 };
       go("peeling");
+      voiceRef.current?.stop();
+      voiceRef.current = sound ? startPeelVoice() : null;
       stopEscape();
       escapeRef.current = (key: KeyboardEvent) => {
         if (key.key !== "Escape") return;
@@ -1285,6 +1651,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
             glueRef.current.shown = 0;
             shudder(Math.min(1, excess / (STEP * 3)));
             buzz(drag.pointerType, 8);
+            voiceRef.current?.slip(Math.min(1, excess / (STEP * 3)));
           } else {
             const reach = (followRef.current.held + excess * 0.3) / wantLen;
             followRef.current.target = { x: want.x * reach, y: want.y * reach };
@@ -1330,6 +1697,9 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       } else {
         // Let go too early: the seal slaps back down with a flutter, the button
         // swings back from the pull and takes the slap.
+        voiceRef.current?.stop();
+        voiceRef.current = null;
+        if (sound) sounds.pat();
         go("sealed");
         springTo(restTarget(), true);
         releaseTension();
@@ -1366,6 +1736,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
       }
       const current = stateRef.current;
       if (current === "armed") {
+        if (sound) sounds.lid();
         onClick?.(event);
         // The lid has just slammed shut on press. The bin squashes with the slam,
         // hops, and lands; the label is pulled in towards it a beat later (overlap).
@@ -1409,6 +1780,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
 
     /** A tug at the corner, as if flicked: it springs up past the hover lift and flutters back. */
     const tug = () => {
+      if (sound) sounds.flick();
       tweenTo(pose({ x: -17, y: 15 }), { duration: 0.13, ease: "easeOut" }).finished.then(() => {
         if (stateRef.current === "sealed") springTo(restTarget(), true);
       });
@@ -1599,6 +1971,7 @@ export const TamperSealButton = React.forwardRef<HTMLButtonElement, TamperSealBu
         }}
         onKeyDown={(event) => {
           onKeyDown?.(event);
+          if (sound) sfx();
           // Enter clicks on every key repeat. One held press must not peel the seal and
           // then go on to fire the action: that takes a fresh press.
           if (event.key === "Enter" && event.repeat) event.preventDefault();

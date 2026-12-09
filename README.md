@@ -60,6 +60,7 @@ Any other `<button>` attributes are passed through to the button.
 | `tearThreshold` | `number` | `0.4` | Share of the seal (0-1) that must be lifted on release for it to tear free. Lifting past 75% (or past the threshold, if higher) always tears. |
 | `resealAfter` | `number` | `1600` | Milliseconds after a click before a fresh seal goes back on. `0` leaves it unsealed. |
 | `onSealBreak` | `() => void` | - | Fired the moment the seal tears free. |
+| `sound` | `boolean` | `false` | Play synthesized sounds (Web Audio, no files): the adhesive crackling as you peel, the rip, the bin's lid, and a fresh seal being pressed back on. |
 | `onClick` | `React.MouseEventHandler` | - | Fired only once the seal is broken. Clicks on a sealed button never reach it. |
 | `className` | `string` | - | Extra classes for the button. Height classes such as `h-10` or `h-14` keep the seal in proportion. |
 
@@ -69,6 +70,7 @@ Any other `<button>` attributes are passed through to the button.
 - Let go before the tear point and the label slaps back down. Past it, the seal rips off and flies away.
 - **Keyboard:** focusing the button lifts the corner, <kbd>Enter</kbd> or <kbd>Space</kbd> peels the seal, and pressing again fires the action. <kbd>Escape</kbd> cancels a peel in progress.
 - **Touch:** touch screens have no hover, so the corner tugs once when the button first scrolls into view. Peeling gives light haptic ticks where the browser supports them.
+- **Sound:** off by default. With `sound` on, the adhesive crackles louder the harder you pull, and every sound is timed to the motion it belongs to. The demo page has a toggle that remembers your choice.
 - **Reduced motion:** the seal fades away and back instead of peeling, and the decorative effects are left out.
 - Works in light and dark mode, using Tailwind's `dark:` variant.
 - The flap may hang past the button's edge while you peel, so leave a little room around it.

@@ -17,6 +17,21 @@ function ThemeToggle() {
   );
 }
 
+const SOUND_KEY = "tamper-seal-sound";
+
+function SoundToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
+    >
+      {on ? "Sound on" : "Sound off"}
+    </button>
+  );
+}
+
 function Demo({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-black/[0.07] bg-white/60 dark:border-white/[0.07] dark:bg-white/[0.02]">
@@ -32,13 +47,22 @@ function Demo({ title, note, children }: { title: string; note: string; children
 export function App() {
   const [log, setLog] = React.useState<string[]>([]);
   const record = (line: string) => setLog((lines) => [line, ...lines].slice(0, 4));
+  // Off until asked for, and remembered between visits.
+  const [sound, setSound] = React.useState(() => localStorage.getItem(SOUND_KEY) === "on");
+  const toggleSound = (on: boolean) => {
+    setSound(on);
+    localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+  };
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-10 px-5 py-16 sm:py-24">
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight">TamperSealButton</h1>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <SoundToggle on={sound} onChange={toggleSound} />
+            <ThemeToggle />
+          </div>
         </div>
         <p className="text-pretty text-neutral-600 dark:text-neutral-400">
           A dangerous action behind a silver security label, like the ones on server racks and
@@ -49,6 +73,7 @@ export function App() {
 
       <Demo title="Default" note="Drag the top-right corner">
         <TamperSealButton
+          sound={sound}
           onSealBreak={() => record("Seal broken")}
           onClick={() => record("Delete project clicked")}
         >
@@ -66,10 +91,10 @@ export function App() {
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Demo title="Stays open" note="resealAfter={0}">
-          <TamperSealButton resealAfter={0} sealLabel="Break seal to deploy">Deploy to production</TamperSealButton>
+          <TamperSealButton sound={sound} resealAfter={0} sealLabel="Break seal to deploy">Deploy to production</TamperSealButton>
         </Demo>
         <Demo title="Stubborn adhesive" note="tearThreshold={0.65}">
-          <TamperSealButton tearThreshold={0.65} sealLabel="Authorized personnel only">Wipe database</TamperSealButton>
+          <TamperSealButton sound={sound} tearThreshold={0.65} sealLabel="Authorized personnel only">Wipe database</TamperSealButton>
         </Demo>
       </div>
 
