@@ -54,10 +54,53 @@ const icons = {
     </>
   ),
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  arrow: <path d="M7 17 17 7M9 7h8v8" />,
 };
 
 const chip =
-  "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8rem] font-medium text-muted transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] font-medium text-muted transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const link =
+  "font-medium text-foreground underline decoration-line decoration-1 underline-offset-4 transition-colors hover:decoration-foreground";
+
+/** A note in the inspector's red marker, with a hand-drawn arrow. */
+function Note({
+  children,
+  arrow,
+  className,
+  textClassName,
+  arrowClassName,
+  delay = 0.5,
+}: {
+  children: React.ReactNode;
+  arrow: string;
+  className?: string;
+  textClassName?: string;
+  arrowClassName?: string;
+  delay?: number;
+}) {
+  return (
+    <div aria-hidden className={cn("pointer-events-none absolute text-ink", className)} style={{ "--delay": `${delay}s` } as React.CSSProperties}>
+      <span className={cn("scrawl block whitespace-nowrap font-hand text-[1.35rem] leading-none", textClassName)}>{children}</span>
+      <svg viewBox="0 0 80 60" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={cn("draw absolute h-[60px] w-[80px]", arrowClassName)} style={{ "--delay": `${delay + 0.25}s` } as React.CSSProperties}>
+        <path pathLength={1} d={arrow} />
+      </svg>
+    </div>
+  );
+}
+
+/** A dimension line with end ticks, labelled in the middle. */
+function Dimension({ label, className }: { label: string; className?: string }) {
+  return (
+    <div aria-hidden className={cn("pointer-events-none absolute flex items-center gap-2 text-faint", className)}>
+      <span className="h-2.5 w-px bg-current" />
+      <span className="h-px flex-1 bg-current opacity-60" />
+      <span className="font-mono text-[0.68rem] tabular-nums tracking-wide">{label}</span>
+      <span className="h-px flex-1 bg-current opacity-60" />
+      <span className="h-2.5 w-px bg-current" />
+    </div>
+  );
+}
 
 function Toolbar({ sound, onSound }: { sound: boolean; onSound: (on: boolean) => void }) {
   const [dark, setDark] = React.useState(() => document.documentElement.classList.contains("dark"));
@@ -65,10 +108,12 @@ function Toolbar({ sound, onSound }: { sound: boolean; onSound: (on: boolean) =>
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
   return (
-    <div className="flex items-center gap-0.5 rounded-full border border-line bg-panel/80 p-0.5 backdrop-blur">
-      <button type="button" aria-pressed={sound} onClick={() => onSound(!sound)} aria-label="Sound" className={cn(chip, "whitespace-nowrap", sound && "text-foreground")}>
+    <div className="flex items-center gap-0.5">
+      <button type="button" aria-pressed={sound} aria-label="Sound" onClick={() => onSound(!sound)} className={cn(chip, "whitespace-nowrap", sound && "text-foreground")}>
         <Icon>{sound ? icons.soundOn : icons.soundOff}</Icon>
-        <span aria-hidden className="hidden sm:inline">{sound ? "Sound on" : "Sound off"}</span>
+        <span aria-hidden className="hidden sm:inline">
+          {sound ? "Sound on" : "Sound off"}
+        </span>
       </button>
       <button type="button" onClick={() => setDark((value) => !value)} className={chip} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
         <Icon>{dark ? icons.sun : icons.moon}</Icon>
@@ -88,7 +133,7 @@ function Install() {
     return () => window.clearTimeout(id);
   }, [copied]);
   return (
-    <div className="flex h-11 items-center justify-between gap-3 rounded-xl border border-line bg-panel pl-4 pr-1.5 font-mono text-[0.8rem]">
+    <div className="flex h-11 items-center justify-between gap-3 rounded-lg border border-line bg-panel pl-4 pr-1.5 font-mono text-[0.76rem]">
       <code className="truncate">
         <span className="select-none text-faint">$ </span>
         {INSTALL}
@@ -96,7 +141,7 @@ function Install() {
       <button
         type="button"
         onClick={() => void navigator.clipboard?.writeText(INSTALL).then(() => setCopied(true))}
-        className={cn(chip, "h-8 shrink-0 px-2.5 font-sans")}
+        className={cn(chip, "shrink-0 font-sans")}
         aria-label="Copy install command"
       >
         <Icon>{copied ? icons.check : icons.copy}</Icon>
@@ -106,29 +151,30 @@ function Install() {
   );
 }
 
-/** A demo on its cutting mat, with a caption strip underneath. */
-function Specimen({
-  title,
-  code,
-  children,
-  className,
-  stage,
-  aside,
-}: {
-  title: string;
-  code?: string;
-  children: React.ReactNode;
-  className?: string;
-  stage?: string;
-  aside?: React.ReactNode;
-}) {
+/** Tracks an element's width, for the live dimension line. */
+function useWidth<T extends HTMLElement>() {
+  const ref = React.useRef<T>(null);
+  const [width, setWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setWidth(Math.round(el.offsetWidth)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** A variation in its own cell of the sheet. */
+function Cell({ fig, code, title, children }: { fig: string; code: string; title: string; children: React.ReactNode }) {
   return (
-    <figure className={cn("flex flex-col overflow-hidden rounded-2xl border border-line bg-panel", className)}>
-      <div className={cn("mat flex flex-1 items-center justify-center px-8 py-14", stage)}>{children}</div>
-      <figcaption className="flex min-h-12 items-center justify-between gap-4 border-t border-line px-4 py-2.5 text-sm">
-        <span className="font-medium">{title}</span>
-        {aside ?? (code ? <code className="truncate font-mono text-xs text-muted">{code}</code> : null)}
-      </figcaption>
+    <figure className="blueprint relative flex min-h-60 flex-col">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3.5 font-mono text-[0.68rem] uppercase tracking-wider text-faint">
+        <span>Fig. {fig}</span>
+        <span className="truncate normal-case tracking-normal">{code}</span>
+      </div>
+      <div className="flex flex-1 items-center justify-center px-6 py-10">{children}</div>
+      <figcaption className="px-4 pb-3.5 text-sm font-medium">{title}</figcaption>
     </figure>
   );
 }
@@ -161,15 +207,16 @@ export function App() {
     setSound(on);
     localStorage.setItem(SOUND_KEY, on ? "on" : "off");
   };
+  const [specimen, width] = useWidth<HTMLSpanElement>();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col px-5 sm:px-8">
-      <header className="sticky top-0 z-10 -mx-5 flex h-16 items-center justify-between gap-4 bg-background/85 px-5 backdrop-blur sm:-mx-8 sm:px-8">
+    <div className="relative mx-auto min-h-dvh max-w-[56rem] border-x border-line">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-line bg-background/85 px-4 backdrop-blur sm:px-6">
         <a href="#" className="flex items-center gap-2.5 text-[0.95rem] font-semibold tracking-tight">
-          <span aria-hidden className="grid size-6 place-items-center rounded-md bg-foreground text-background">
-            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-              <path d="M6 6h9l3 3v9H6z" />
-              <path d="M15 6v3h3" />
+          <span aria-hidden className="grid size-6 place-items-center rounded-[5px] bg-foreground text-background">
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 6h10l4 4v8H5z" />
+              <path d="M15 6v4h4" />
             </svg>
           </span>
           TamperSealButton
@@ -177,141 +224,171 @@ export function App() {
         <Toolbar sound={sound} onSound={toggleSound} />
       </header>
 
-      <main className="flex flex-col gap-16 pb-14 pt-6 sm:gap-20 sm:pt-12">
-        <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-          <div className="rise flex flex-col gap-7">
-            <h1 className="text-balance text-[2.5rem] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-[3.25rem]">
-              A dangerous button, sealed shut.
-            </h1>
-            <p className="max-w-[46ch] text-pretty text-[1.05rem] leading-relaxed text-muted">
-              The action sits under a silver security label, like the ones on server racks and warranty
-              screws. Grab the dog-eared corner and peel. Its adhesive side reads VOID, and past the
-              tear point it rips free.
-            </p>
-            <div className="flex max-w-md flex-col gap-3">
-              <Install />
-              <p className="text-sm text-muted">
-                One file, React 19 and Tailwind v4.{" "}
-                <a href={`${REPO}#use-it-in-your-project`} className="font-medium text-foreground underline decoration-line decoration-1 underline-offset-4 transition-colors hover:decoration-foreground">
-                  Setup notes
-                </a>
-              </p>
-            </div>
-          </div>
+      {/* Fig. 1: the specimen, measured and annotated. */}
+      <section className="blueprint relative flex h-[26rem] flex-col sm:h-[30rem]">
+        <div className="flex items-center justify-between px-4 pt-3.5 font-mono text-[0.68rem] uppercase tracking-wider text-faint sm:px-6">
+          <span>Fig. 1 · Specimen</span>
+          <span className="tabular-nums">Serial 4213 →</span>
+        </div>
 
-          <Specimen
-            className="rise [animation-delay:90ms]"
-            stage="min-h-72 sm:min-h-[23rem]"
-            title="Default"
-            aside={
-              <ol aria-live="polite" className="flex min-w-0 items-center gap-3 font-mono text-xs text-muted">
-                {log.length === 0 ? (
-                  <li className="truncate">Drag the top-right corner</li>
-                ) : (
-                  log.map((line, index) => (
-                    <li key={line.id} className={cn("flex shrink-0 items-center gap-1.5", index > 0 && "hidden opacity-50 sm:flex")}>
-                      {index === 0 ? <span className="size-1.5 rounded-full bg-signal" /> : null}
-                      {line.text}
-                    </li>
-                  ))
-                )}
-              </ol>
-            }
-          >
+        <div className="flex flex-1 items-center justify-center">
+          <span ref={specimen} className="relative inline-flex">
+            {width > 0 ? <Dimension label={`${width} px`} className="-bottom-10 inset-x-0" /> : null}
+            <Note
+              className="-top-[4.75rem] right-8 sm:hidden"
+              textClassName="-rotate-2"
+              arrowClassName="left-full -ml-6 top-8"
+              arrow="M20 4 C 34 12, 46 24, 54 38 M54 38 L 45 35 M54 38 L 56 29"
+            >
+              grab this corner
+            </Note>
+            <Note
+              className="-top-[5.5rem] left-[calc(100%-1.5rem)] hidden sm:block"
+              textClassName="translate-x-6 -rotate-3"
+              arrowClassName="-left-3 top-3"
+              arrow="M30 6 C 22 18, 14 26, 8 40 M8 40 L 6 31 M8 40 L 16 35"
+            >
+              grab this corner
+            </Note>
+            <Note
+              className="top-[calc(100%-0.5rem)] right-[calc(100%+0.75rem)] hidden sm:block"
+              textClassName="translate-y-11 -translate-x-6 rotate-2"
+              arrowClassName="right-0 -top-3"
+              arrow="M12 50 C 30 46, 52 34, 70 16 M70 16 L 61 18 M70 16 L 69 25"
+              delay={0.9}
+            >
+              pull it slowly, sound on
+            </Note>
             <TamperSealButton
               sound={sound}
               className="h-12"
               onSealBreak={() => record("seal broken")}
-              onClick={() => record("delete clicked")}
+              onClick={() => record("delete project clicked")}
             >
               Delete project
             </TamperSealButton>
-          </Specimen>
-        </section>
+          </span>
+        </div>
 
-        <section className="flex flex-col gap-6">
-          <h2 className="text-xl font-semibold tracking-tight">Variations</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Specimen title="Stays open" code="resealAfter={0}">
-              <TamperSealButton sound={sound} resealAfter={0} sealLabel="Break seal to deploy">
-                Deploy to production
-              </TamperSealButton>
-            </Specimen>
-            <Specimen title="Stubborn adhesive" code="tearThreshold={0.65}">
-              <TamperSealButton sound={sound} tearThreshold={0.65} sealLabel="Authorized personnel only">
-                Wipe database
-              </TamperSealButton>
-            </Specimen>
-            <Specimen title="Compact" code='className="h-8"'>
-              <TamperSealButton sound={sound} className="h-8" serial={1} sealLabel="Void if removed">
-                Revoke keys
-              </TamperSealButton>
-            </Specimen>
+        <div className="flex min-h-11 items-center justify-between gap-4 px-4 pb-3.5 font-mono text-[0.72rem] text-faint sm:px-6">
+          <ol aria-live="polite" className="flex min-w-0 items-center gap-4">
+            {log.length === 0 ? (
+              <li>› waiting for the seal to break</li>
+            ) : (
+              log.map((line, index) => (
+                <li key={line.id} className={cn("shrink-0", index === 0 ? "text-foreground" : "hidden opacity-60 sm:block")}>
+                  › {line.text}
+                </li>
+              ))
+            )}
+          </ol>
+          <span className="hidden shrink-0 sm:inline">tear point 40%</span>
+        </div>
+      </section>
+
+      <div className="rule hatch" />
+
+      <section className="rule grid grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-10">
+        <div className="flex flex-col gap-4">
+          <h1 className="text-balance text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[2.6rem]">
+            A dangerous button, sealed shut.
+          </h1>
+          <p className="max-w-[52ch] text-pretty leading-relaxed text-muted">
+            The action sits under a silver security label, like the ones on server racks and warranty screws.
+            Grab the dog-eared corner and peel. Its adhesive side reads VOID, and past the tear point it rips free.
+            Click it, and a fresh seal is pressed back on.
+          </p>
+        </div>
+        <div className="flex flex-col justify-end gap-3">
+          <Install />
+          <div className="flex items-center justify-between text-sm text-muted">
+            <span>One file · React 19 · Tailwind v4</span>
+            <a href={`${REPO}#use-it-in-your-project`} className="inline-flex items-center gap-1 font-medium text-foreground hover:underline hover:underline-offset-4">
+              Setup <Icon className="size-3.5">{icons.arrow}</Icon>
+            </a>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="grid gap-12 border-t border-line pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
-          <div className="flex flex-col gap-6">
-            <h2 className="text-xl font-semibold tracking-tight">How it behaves</h2>
-            <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-              {BEHAVIOUR.map(([term, text]) => (
-                <div key={term} className="flex flex-col gap-1.5">
-                  <dt className="text-sm font-medium">{term}</dt>
-                  <dd className="text-pretty text-sm leading-relaxed text-muted">{text}</dd>
-                </div>
+      <div className="rule hatch" />
+
+      <section className="rule">
+        <h2 className="border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">Variations</h2>
+        <div className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <Cell fig="2" code="resealAfter={0}" title="Stays open">
+            <TamperSealButton sound={sound} resealAfter={0} sealLabel="Break seal to deploy">
+              Deploy to production
+            </TamperSealButton>
+          </Cell>
+          <Cell fig="3" code="tearThreshold={0.65}" title="Stubborn adhesive">
+            <TamperSealButton sound={sound} tearThreshold={0.65} sealLabel="Authorized only">
+              Wipe database
+            </TamperSealButton>
+          </Cell>
+          <Cell fig="4" code='className="h-8"' title="Compact">
+            <TamperSealButton sound={sound} className="h-8" serial={1} sealLabel="Void if removed">
+              Revoke keys
+            </TamperSealButton>
+          </Cell>
+        </div>
+      </section>
+
+      <div className="rule hatch" />
+
+      <section className="rule grid md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="border-b border-line md:border-b-0 md:border-r">
+          <h2 className="border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">How it behaves</h2>
+          <dl className="grid gap-x-8 gap-y-5 px-4 py-6 sm:grid-cols-2 sm:px-6">
+            {BEHAVIOUR.map(([term, text]) => (
+              <div key={term} className="flex flex-col gap-1">
+                <dt className="text-sm font-medium">{term}</dt>
+                <dd className="text-pretty text-sm leading-relaxed text-muted">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div>
+          <h2 className="border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">Props</h2>
+          <table className="w-full whitespace-nowrap text-left font-mono text-[0.74rem]">
+            <tbody>
+              {PROPS.map(([name, type, fallback]) => (
+                <tr key={name} className="border-b border-line">
+                  <td className="py-2.5 pl-4 pr-2 sm:pl-6">{name}</td>
+                  <td className="px-2 py-2.5 text-muted">{type}</td>
+                  <td className="py-2.5 pl-2 pr-4 text-right text-faint sm:pr-6">{fallback}</td>
+                </tr>
               ))}
-            </dl>
-          </div>
+            </tbody>
+          </table>
+          <p className="px-4 py-4 text-sm text-muted sm:px-6">
+            Other <code className="font-mono text-[0.8rem] text-foreground">&lt;button&gt;</code> attributes pass through.{" "}
+            <a href={`${REPO}#props`} className={link}>
+              All props
+            </a>
+          </p>
+        </div>
+      </section>
 
-          <div className="flex flex-col gap-6">
-            <h2 className="text-xl font-semibold tracking-tight">Props</h2>
-            <div className="overflow-x-auto rounded-xl border border-line bg-panel">
-              <table className="w-full text-left font-mono text-[0.78rem]">
-                <thead className="text-muted">
-                  <tr className="border-b border-line font-sans text-xs">
-                    <th className="px-4 py-2.5 font-medium">Prop</th>
-                    <th className="px-4 py-2.5 font-medium">Type</th>
-                    <th className="px-4 py-2.5 font-medium">Default</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PROPS.map(([name, type, fallback]) => (
-                    <tr key={name} className="border-b border-line last:border-0">
-                      <td className="px-4 py-2.5">{name}</td>
-                      <td className="px-4 py-2.5 text-muted">{type}</td>
-                      <td className="px-4 py-2.5 text-muted">{fallback}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-sm text-muted">
-              Any other <code className="font-mono text-[0.8rem] text-foreground">&lt;button&gt;</code> attribute passes
-              through. The{" "}
-              <a href={`${REPO}#props`} className="font-medium text-foreground underline decoration-line decoration-1 underline-offset-4 transition-colors hover:decoration-foreground">
-                full table
-              </a>{" "}
-              is in the README.
-            </p>
-          </div>
-        </section>
-      </main>
+      <div className="rule hatch" />
 
-      <footer className="flex flex-col gap-3 border-t border-line py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+      <footer className="rule flex flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <kbd>Enter</kbd> peels, <kbd>Esc</kbd> cancels.
         </p>
-        <p>
-          MIT licensed ·{" "}
-          <a href={REPO} className="underline decoration-line decoration-1 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
+        <p className="flex flex-wrap gap-x-3 gap-y-1">
+          <span>MIT</span>
+          <a href={REPO} className="transition-colors hover:text-foreground">
             GitHub
-          </a>{" "}
-          ·{" "}
-          <a href="https://github.com/shadcn-labs/evil-buttons/pull/52" className="underline decoration-line decoration-1 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
+          </a>
+          <a href="https://github.com/shadcn-labs/evil-buttons/pull/52" className="transition-colors hover:text-foreground">
             Proposed for Evil Buttons
           </a>
         </p>
       </footer>
+
+      {/* Crosses where the header rule meets the rails. */}
+      <span aria-hidden className="cross left-0 top-14 hidden min-[58rem]:block" />
+      <span aria-hidden className="cross left-full top-14 hidden min-[58rem]:block" />
     </div>
   );
 }
