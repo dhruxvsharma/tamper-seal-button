@@ -2,29 +2,126 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* The two theme tokens the button's focus ring uses. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/schibsted-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* The two theme tokens the button's focus ring uses, plus the page's own. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-ring: var(--ring);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-panel: var(--panel);
+  --color-mat: var(--mat);
+  --color-signal: var(--signal);
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* A cool, faintly blue grey: the colour of the foil the seal is printed on. */
 :root {
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.975 0.003 250);
+  --foreground: oklch(0.2 0.01 255);
+  --muted: oklch(0.46 0.012 255);
+  --faint: oklch(0.6 0.01 255);
+  --line: oklch(0.2 0.01 255 / 0.09);
+  --panel: oklch(0.995 0.002 250);
+  --mat: oklch(0.2 0.01 255 / 0.11);
+  --signal: oklch(0.58 0.19 27);
   --ring: oklch(0.708 0 0);
   color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
+  --background: oklch(0.16 0.006 255);
+  --foreground: oklch(0.96 0.004 250);
+  --muted: oklch(0.74 0.01 255);
+  --faint: oklch(0.6 0.01 255);
+  --line: oklch(1 0 0 / 0.08);
+  --panel: oklch(0.195 0.007 255);
+  --mat: oklch(1 0 0 / 0.11);
+  --signal: oklch(0.7 0.17 27);
   --ring: oklch(0.556 0 0);
   color-scheme: dark;
 }
 
 body {
-  @apply bg-background text-foreground antialiased;
-  font-family:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  @apply bg-background font-sans text-foreground antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: color-mix(in oklch, var(--signal) 22%, transparent);
+}
+
+/* The cutting mat each demo sits on: a fine dot grid with registration marks in the corners. */
+.mat {
+  position: relative;
+  background-color: var(--panel);
+  background-image: radial-gradient(circle at 1px 1px, var(--mat) 1px, transparent 0);
+  background-size: 16px 16px;
+  background-position: 8px 8px;
+}
+.mat::before,
+.mat::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  --mark: color-mix(in oklch, var(--foreground) 28%, transparent);
+  background:
+    linear-gradient(var(--mark), var(--mark)) top left / 10px 1px,
+    linear-gradient(var(--mark), var(--mark)) top left / 1px 10px,
+    linear-gradient(var(--mark), var(--mark)) top right / 10px 1px,
+    linear-gradient(var(--mark), var(--mark)) top right / 1px 10px,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 10px 1px,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 1px 10px,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 10px 1px,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 1px 10px;
+  background-repeat: no-repeat;
+}
+.mat::after {
+  display: none;
+}
+
+kbd {
+  @apply inline-flex min-w-5 items-center justify-center rounded-[5px] border border-line bg-panel px-1.5 font-mono text-[0.72rem] leading-5 text-foreground;
+  box-shadow: 0 1px 0 var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(4px);
+  }
 }
