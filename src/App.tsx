@@ -5,7 +5,7 @@ import { Playground } from "@/playground";
 
 const REPO = "https://github.com/dhruxvsharma/tamper-seal-button";
 const SOUND_KEY = "tamper-seal-sound";
-const INSTALL = "pnpm add motion clsx tailwind-merge";
+const INSTALL = "npx shadcn@latest add https://tamper-seal-button.vercel.app/r/tamper-seal-button.json";
 
 /* Icons: one 24px grid, 1.5 stroke, round caps. */
 function Icon({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -45,9 +45,6 @@ const icons = {
     </>
   ),
   moon: <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />,
-  github: (
-    <path d="M9 19c-4 1.3-4-2-5.5-2.5M14.5 21v-3.2a2.8 2.8 0 0 0-.8-2.2c2.6-.3 5.3-1.3 5.3-5.8a4.5 4.5 0 0 0-1.2-3.1 4.2 4.2 0 0 0-.1-3.1s-1-.3-3.2 1.2a11 11 0 0 0-5.8 0C6.5 3.3 5.5 3.6 5.5 3.6a4.2 4.2 0 0 0-.1 3.1 4.5 4.5 0 0 0-1.2 3.1c0 4.5 2.7 5.5 5.3 5.8a2.8 2.8 0 0 0-.8 2.2V21" />
-  ),
   copy: (
     <>
       <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
@@ -119,10 +116,59 @@ function Toolbar({ sound, onSound }: { sound: boolean; onSound: (on: boolean) =>
       <button type="button" onClick={() => setDark((value) => !value)} className={chip} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
         <Icon>{dark ? icons.sun : icons.moon}</Icon>
       </button>
-      <a href={REPO} className={chip} aria-label="Source on GitHub">
-        <Icon>{icons.github}</Icon>
-      </a>
+      <StarButton />
     </div>
+  );
+}
+
+/** The repo's star count, fetched once per visit; null until known or if GitHub won't say. */
+function useStars() {
+  const [stars, setStars] = React.useState<number | null>(() => {
+    const cached = sessionStorage.getItem("tamper-seal-stars");
+    return cached ? Number(cached) : null;
+  });
+  React.useEffect(() => {
+    if (stars !== null) return;
+    const controller = new AbortController();
+    fetch("https://api.github.com/repos/dhruxvsharma/tamper-seal-button", { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((repo: { stargazers_count?: number } | null) => {
+        if (typeof repo?.stargazers_count !== "number") return;
+        sessionStorage.setItem("tamper-seal-stars", String(repo.stargazers_count));
+        setStars(repo.stargazers_count);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [stars]);
+  return stars;
+}
+
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+function StarButton() {
+  const stars = useStars();
+  return (
+    <a
+      href={REPO}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={stars ? `Star on GitHub, ${stars} stars` : "Star on GitHub"}
+      className="group/star ml-1 inline-flex h-8 items-center overflow-hidden rounded-md border border-line bg-panel text-[0.8rem] font-medium shadow-[0_1px_0_var(--line)] transition-colors hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <span className="flex h-full items-center gap-1.5 px-2.5">
+        <Pika name="github" />
+        <span className="hidden sm:inline">Star</span>
+      </span>
+      {/* No count until the first star: "0" reads as a verdict. */}
+      {stars ? (
+        <span className="flex h-full items-center gap-1 border-l border-line px-2.5 font-mono text-xs tabular-nums text-muted transition-colors group-hover/star:text-foreground">
+          <span className="text-ink transition-transform duration-300 ease-out group-hover/star:-rotate-12 group-hover/star:scale-110 [&_svg]:size-3.5 [&_svg]:fill-current">
+            <Pika name="star" />
+          </span>
+          {compact.format(stars)}
+        </span>
+      ) : null}
+    </a>
   );
 }
 
@@ -135,9 +181,9 @@ function Install() {
   }, [copied]);
   return (
     <div className="flex h-11 items-center justify-between gap-3 rounded-lg border border-line bg-panel pl-4 pr-1.5 font-mono text-[0.76rem]">
-      <code className="truncate">
+      <code className="truncate" title={INSTALL}>
         <span className="select-none text-faint">$ </span>
-        {INSTALL}
+        npx shadcn add <span className="text-muted">…/tamper-seal-button.json</span>
       </code>
       <button
         type="button"
@@ -185,7 +231,7 @@ function Cell({ fig, code, title, note, children }: { fig: string; code: string;
 
 /**
  * Pikaicons (free stroke set, MIT, pikaicons.com), inlined: tag, lock-open, refresh,
- * keyboard-wireless, phone and pause-circle.
+ * keyboard-wireless, phone, pause-circle, x-com, linkedin, github, git-branch, shield-check and star.
  */
 const pika = {
   peel: [
@@ -208,11 +254,59 @@ const pika = {
   touch: [
     "M12 19h.01m-.61 3h1.2c2.24 0 3.36 0 4.22-.44.75-.38 1.36-.99 1.74-1.74.44-.86.44-1.98.44-4.22V8.4c0-2.24 0-3.36-.44-4.22-.38-.75-.99-1.36-1.74-1.74C15.96 2 14.84 2 12.6 2h-1.2c-2.24 0-3.36 0-4.22.44-.75.38-1.36.99-1.74 1.74C5 5.04 5 6.16 5 8.4v7.2c0 2.24 0 3.36.44 4.22.38.75.99 1.36 1.74 1.74.86.44 1.98.44 4.22.44",
   ],
+  x: [
+    "M7.31 3H5.62c-.75 0-1.13 0-1.33.16-.17.13-.28.34-.29.56-.01.26.21.56.64 1.17l6.04 8.53 4.65 6.57c.26.37.4.55.57.69.15.12.32.2.5.26.21.06.44.06.89.06h1.69c.75 0 1.12 0 1.33-.16.17-.13.28-.34.29-.56.01-.26-.21-.56-.64-1.17l-6.38-9-4.31-6.1c-.27-.37-.4-.55-.57-.69-.15-.12-.32-.2-.5-.26C7.99 3 7.76 3 7.31 3",
+    "m19.8 3-6.22 7.11M4.05 21l6.63-7.58",
+  ],
+  linkedin: [
+    "M3 11c0-2.8 0-4.2.54-5.27.48-.94 1.25-1.71 2.19-2.19C6.8 3 8.2 3 11 3h2c2.8 0 4.2 0 5.27.54.94.48 1.71 1.25 2.19 2.19C21 6.8 21 8.2 21 11v2c0 2.8 0 4.2-.54 5.27-.48.94-1.25 1.71-2.19 2.19C17.2 21 15.8 21 13 21h-2c-2.8 0-4.2 0-5.27-.54-.94-.48-1.71-1.25-2.19-2.19C3 17.2 3 15.8 3 13z",
+    "M17 17v-3.5c0-1.38-1.12-2.5-2.5-2.5S12 12.12 12 13.5m0 0V17m0-3.5v-3m-4 0V17M8 7v.01",
+  ],
+  github: [
+    "M19 9.75c0 3-1.95 5.25-7 5.25s-7-2.25-7-5.25c-.02-1.04.21-2.07.68-3-.34-1.47-.21-3.28.52-3.64s2.27.3 3.54 1.15c.75-.13 1.5-.2 2.26-.2.76-.01 1.51.05 2.26.18 1.27-.85 2.88-1.48 3.54-1.15s.86 2.17.52 3.64c.47.93.71 1.97.68 3.02",
+    "M10 15c-.65.7-1.01 1.62-1 2.58V21",
+    "M14 15c.65.7 1.01 1.62 1 2.58V21m-6-1.95c-.89.36-1.86.48-2.82.36-1.52-.52-1.12-1.9-1.9-2.47-.37-.27-.82-.42-1.28-.44",
+  ],
+  pr: [
+    "M21 5.5c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3",
+    "M9 18.5c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3",
+    "M6 15.5V3m9 2.5c-4.97 0-9 4.03-9 9",
+  ],
+  license: [
+    "m9.13 12.02 2.01 2c.98-1.72 2.36-3.17 3.99-4.29m-4.25-7.36L5.49 4.31c-1.14.42-1.93 1.49-1.97 2.71l-.13 3.31c-.16 4.1 1.98 7.95 5.54 9.98l1.52.86c.9.52 2.01.53 2.92.04l1.49-.81c3.81-2.07 6.06-6.19 5.72-10.52l-.22-2.95c-.09-1.17-.87-2.19-1.98-2.59l-5.46-1.97c-.66-.24-1.38-.24-2.04 0",
+  ],
+  star: [
+    "M9.15 6.25c.84-1.77 1.26-2.65 1.81-2.97.64-.37 1.44-.37 2.08 0 .55.32.97 1.2 1.81 2.97.25.52.37.78.55.99.21.24.48.44.77.56.26.11.54.14 1.12.22 1.94.25 2.91.38 3.38.81.55.49.8 1.25.64 1.97-.13.62-.84 1.3-2.26 2.64-.42.4-.63.6-.77.83-.17.28-.27.59-.3.91-.02.27.03.56.14 1.13.36 1.92.53 2.88.28 3.46-.3.68-.94 1.15-1.68 1.22-.64.07-1.5-.4-3.21-1.33-.51-.28-.77-.42-1.03-.48q-.48-.105-.96 0c-.26.06-.52.2-1.03.48-1.72.93-2.57 1.4-3.21 1.33-.74-.07-1.38-.54-1.68-1.22-.25-.58-.08-1.54.28-3.46.11-.57.16-.86.14-1.13-.03-.32-.13-.63-.3-.91-.14-.23-.35-.43-.77-.83-1.42-1.34-2.13-2.02-2.26-2.64-.16-.72.08-1.48.64-1.97.47-.43 1.44-.56 3.38-.81.57-.08.86-.11 1.11-.22.3-.12.57-.32.78-.56.17-.21.3-.47.55-.99",
+  ],
   still: [
     "M12 21.15c5.05 0 9.15-4.1 9.15-9.15S17.05 2.85 12 2.85 2.85 6.95 2.85 12s4.1 9.15 9.15 9.15",
     "M9.5 9v6m5-6v6",
   ],
 };
+
+/** An icon link whose name shows in a tooltip on hover and keyboard focus. */
+function IconLink({ href, label, icon, rel, align = "center" }: { href: string; label: string; icon: keyof typeof pika; rel?: string; align?: "center" | "end" }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel={cn("noopener noreferrer", rel)}
+      aria-label={label}
+      className="group/tip relative grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <Pika name={icon} />
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute bottom-full z-10 mb-2 translate-y-1 whitespace-nowrap rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-[0_6px_16px_-4px_oklch(0_0_0/0.25)] transition-[opacity,translate] duration-150 ease-out group-hover/tip:translate-y-0 group-hover/tip:opacity-100 group-focus-visible/tip:translate-y-0 group-focus-visible/tip:opacity-100",
+          align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
+        )}
+      >
+        {label}
+      </span>
+    </a>
+  );
+}
 
 function Pika({ name }: { name: keyof typeof pika }) {
   return (
@@ -255,6 +349,8 @@ export function App() {
   const [specimen, width] = useWidth<HTMLSpanElement>();
 
   return (
+    // The rules run past the rails to the window's edges; clip them so the page never scrolls sideways.
+    <div className="overflow-x-clip">
     <div className="relative mx-auto min-h-dvh max-w-[56rem] border-x border-line">
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-line bg-background/85 px-4 backdrop-blur sm:px-6">
         <a href="#" className="flex items-center gap-2.5" aria-label="Tamper Seal Button, back to top">
@@ -346,8 +442,8 @@ export function App() {
         <div className="flex flex-col justify-end gap-3">
           <Install />
           <div className="flex items-center justify-between text-sm text-muted">
-            <span>One file · React 19 · Tailwind CSS v4</span>
-            <a href={`${REPO}#use-it-in-your-project`} className="inline-flex items-center gap-1 font-medium text-foreground hover:underline hover:underline-offset-4">
+            <span>shadcn CLI · or copy one file</span>
+            <a target="_blank" rel="noopener noreferrer" href={`${REPO}#use-it-in-your-project`} className="inline-flex items-center gap-1 font-medium text-foreground hover:underline hover:underline-offset-4">
               Setup guide <Icon className="size-3.5">{icons.arrow}</Icon>
             </a>
           </div>
@@ -421,7 +517,7 @@ export function App() {
           </table>
           <p className="px-4 py-4 text-sm text-muted sm:px-6">
             Any other <code className="font-mono text-[0.8rem] text-foreground">&lt;button&gt;</code> attribute is passed through.{" "}
-            <a href={`${REPO}#props`} className={link}>
+            <a target="_blank" rel="noopener noreferrer" href={`${REPO}#props`} className={link}>
               See all props
             </a>
           </p>
@@ -430,24 +526,32 @@ export function App() {
 
       <div className="rule hatch" />
 
-      <footer className="rule flex flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <footer className="rule flex flex-col gap-3 px-4 py-6 text-sm text-muted md:flex-row md:items-center md:justify-between sm:px-6">
+        <p className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1">
           <kbd>Enter</kbd> to peel <span className="text-faint">·</span> <kbd>Esc</kbd> to cancel
         </p>
-        <p className="flex flex-wrap gap-x-3 gap-y-1">
-          <span>MIT licensed</span>
-          <a href={REPO} className="transition-colors hover:text-foreground">
-            Source on GitHub
-          </a>
-          <a href="https://github.com/shadcn-labs/evil-buttons/pull/52" className="transition-colors hover:text-foreground">
-            Proposed for Evil Buttons
-          </a>
-        </p>
+        <div className="flex items-center justify-between gap-4 md:justify-end">
+          <span>
+            Made by{" "}
+            <a href="https://x.com/Dhruxvsharma" target="_blank" rel="me author noopener noreferrer" className="font-medium text-foreground transition-colors hover:underline hover:underline-offset-4">
+              Dhruv Sharma
+            </a>
+          </span>
+          <nav aria-label="Links" className="flex items-center gap-0.5">
+            <IconLink href="https://x.com/Dhruxvsharma" rel="me" label="Dhruv on X" icon="x" />
+            <IconLink href="https://www.linkedin.com/in/dhruxvsharma/" rel="me" label="Dhruv on LinkedIn" icon="linkedin" />
+            <span aria-hidden className="mx-1.5 h-4 w-px bg-line" />
+            <IconLink href={REPO} label="Source on GitHub" icon="github" />
+            <IconLink href="https://github.com/shadcn-labs/evil-buttons/pull/52" label="Proposed for Evil Buttons" icon="pr" />
+            <IconLink href={`${REPO}/blob/main/LICENSE`} rel="license" label="MIT licensed" icon="license" align="end" />
+          </nav>
+        </div>
       </footer>
 
       {/* Crosses where the header rule meets the rails. */}
       <span aria-hidden className="cross left-0 top-14 hidden min-[58rem]:block" />
       <span aria-hidden className="cross left-full top-14 hidden min-[58rem]:block" />
+    </div>
     </div>
   );
 }

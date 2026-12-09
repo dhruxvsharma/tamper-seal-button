@@ -3,21 +3,129 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tamper Seal Button · a React button behind a security seal</title>
     <meta
       name="description"
-      content="A React button sealed under a tamper-evident label. Peel the corner off to unlock the action. Tear it, use it, and a fresh seal goes back on."
+      content="Tamper Seal Button is a free, open-source React button for dangerous actions. It hides under a tamper-evident security label you peel off to unlock. Built with Motion and Tailwind CSS, installs with the shadcn CLI."
     />
-    <title>Tamper Seal Button · a React button behind a security seal</title>
+    <meta name="author" content="Dhruv Sharma" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://tamper-seal-button.vercel.app/" />
+
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#16181d" />
+
+    <!-- How the page looks when shared. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tamper Seal Button" />
+    <meta property="og:url" content="https://tamper-seal-button.vercel.app/" />
+    <meta property="og:title" content="Tamper Seal Button · a React button behind a security seal" />
+    <meta property="og:description" content="Put your riskiest action under a tamper-evident label. Peel the corner to unlock it. Open source, built with React, Motion and Tailwind CSS." />
+    <meta property="og:image" content="https://tamper-seal-button.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A dark button sealed under a silver security label, its corner peeled back." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@Dhruxvsharma" />
+    <meta name="twitter:title" content="Tamper Seal Button · a React button behind a security seal" />
+    <meta name="twitter:description" content="Put your riskiest action under a tamper-evident label. Peel the corner to unlock it." />
+    <meta name="twitter:image" content="https://tamper-seal-button.vercel.app/og.png" />
+
+    <!-- Who made it, and what it is, for search engines and AI assistants. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://github.com/dhruxvsharma#person",
+            "name": "Dhruv Sharma",
+            "jobTitle": "Designer",
+            "url": "https://github.com/dhruxvsharma",
+            "sameAs": [
+              "https://github.com/dhruxvsharma",
+              "https://x.com/Dhruxvsharma",
+              "https://www.linkedin.com/in/dhruxvsharma/"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://tamper-seal-button.vercel.app/#website",
+            "url": "https://tamper-seal-button.vercel.app/",
+            "name": "Tamper Seal Button",
+            "inLanguage": "en",
+            "author": { "@id": "https://github.com/dhruxvsharma#person" }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "@id": "https://tamper-seal-button.vercel.app/#code",
+            "name": "TamperSealButton",
+            "alternateName": "Tamper Seal Button",
+            "description": "An open-source React button for dangerous actions, sealed under a tamper-evident security label. Peel the dog-eared corner to unlock the action; past the tear point the seal rips free, and after a click a fresh seal is pressed back on.",
+            "url": "https://tamper-seal-button.vercel.app/",
+            "codeRepository": "https://github.com/dhruxvsharma/tamper-seal-button",
+            "programmingLanguage": ["TypeScript", "React"],
+            "runtimePlatform": "React 19, Tailwind CSS v4, Motion",
+            "license": "https://opensource.org/licenses/MIT",
+            "image": "https://tamper-seal-button.vercel.app/og.png",
+            "keywords": "react button, shadcn ui component, tailwind css button, motion animation, destructive action, confirm button, tamper evident seal, peel to unlock",
+            "author": { "@id": "https://github.com/dhruxvsharma#person" },
+            "isPartOf": { "@id": "https://tamper-seal-button.vercel.app/#website" }
+          }
+        ]
+      }
+    </script>
+
     <script>
       // Follow the system theme before first paint, so there is no flash.
       if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("dark");
+      document.documentElement.classList.add("js");
     </script>
+    <style>
+      .js #fallback { visibility: hidden; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The page in plain HTML, for crawlers that don't run JavaScript. React replaces it on load. -->
+    <div id="root">
+      <main id="fallback" style="max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem; font-family: system-ui, sans-serif; line-height: 1.6">
+        <h1>Tamper Seal Button</h1>
+        <p>For the button nobody should press by accident.</p>
+        <p>
+          Tamper Seal Button is an open-source React component for dangerous actions like deleting a project, wiping a
+          database or deploying to production. The action sits under a tamper-evident security label, the kind on
+          server racks and warranty screws. Peel the dog-eared corner to unlock it. Let go too early and it sticks back
+          down. Use it, and a fresh seal with the next serial number goes back on.
+        </p>
+        <h2>Install</h2>
+        <pre><code>npx shadcn@latest add https://tamper-seal-button.vercel.app/r/tamper-seal-button.json</code></pre>
+        <p>Or copy the single file and install <code>motion clsx tailwind-merge</code>. Needs React 19 and Tailwind CSS v4.</p>
+        <h2>Features</h2>
+        <ul>
+          <li>Peel the corner to unlock; past the tear point the seal rips free.</li>
+          <li>Reseals itself after a click, counting up the serial number.</li>
+          <li>Keyboard support: Enter or Space peels, Escape cancels.</li>
+          <li>Touch and haptics, reduced-motion fallback, light and dark mode.</li>
+          <li>Optional synthesized sound: adhesive crackle, rip and reseal.</li>
+        </ul>
+        <h2>Props</h2>
+        <ul>
+          <li><code>sealLabel</code>: text printed on the seal. Default "Peel to unlock".</li>
+          <li><code>serial</code>: serial number on the first seal. Default 4213.</li>
+          <li><code>tearThreshold</code>: share of the seal that must be lifted to tear it. Default 0.4.</li>
+          <li><code>resealAfter</code>: milliseconds before a fresh seal goes back on; 0 leaves it open. Default 1600.</li>
+          <li><code>sound</code>: play synthesized sounds. Default false.</li>
+          <li><code>onSealBreak</code>: called when the seal tears free.</li>
+        </ul>
+        <p>
+          Made by <a href="https://github.com/dhruxvsharma" rel="author">Dhruv Sharma</a>.
+          Source on <a href="https://github.com/dhruxvsharma/tamper-seal-button">GitHub</a>, MIT licensed.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

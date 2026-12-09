@@ -3,13 +3,41 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "A dark action button sealed under a tamper-evident security label. Peel the dog-eared corner off to unlock it.",
+  "description": "A React button for dangerous actions, sealed under a tamper-evident label you peel off to unlock. Built with Motion and Tailwind CSS; installs with the shadcn CLI.",
+  "keywords": [
+    "react",
+    "react-component",
+    "button",
+    "shadcn",
+    "shadcn-ui",
+    "tailwindcss",
+    "motion",
+    "framer-motion",
+    "animation",
+    "destructive-action",
+    "confirm-button",
+    "tamper-evident",
+    "ui-component"
+  ],
+  "homepage": "https://tamper-seal-button.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dhruxvsharma/tamper-seal-button.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dhruxvsharma/tamper-seal-button/issues"
+  },
+  "author": {
+    "name": "Dhruv Sharma",
+    "url": "https://github.com/dhruxvsharma"
+  },
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && node scripts/build-registry.mjs && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "registry": "node scripts/build-registry.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

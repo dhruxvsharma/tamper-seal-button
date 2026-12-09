@@ -1,0 +1,42 @@
+# Tamper Seal Button
+
+> An open-source React button for dangerous actions (delete, wipe, deploy). The action sits under a tamper-evident security label: peel the dog-eared corner to unlock it. Past the tear point the seal rips free; after a click, a fresh seal with the next serial number is pressed back on. Built with React 19, Motion and Tailwind CSS v4. MIT licensed. Made by Dhruv Sharma.
+
+## Install
+
+- shadcn CLI: `npx shadcn@latest add https://tamper-seal-button.vercel.app/r/tamper-seal-button.json`
+- Manual: copy `src/components/tamper-seal-button.tsx`, then `pnpm add motion clsx tailwind-merge`. It imports `cn` from `@/lib/utils` (the shadcn/ui helper).
+
+## Usage
+
+```tsx
+import { TamperSealButton } from "@/components/tamper-seal-button";
+
+<TamperSealButton sealLabel="Peel to unlock" onSealBreak={() => {}} onClick={() => deleteProject()}>
+  Delete project
+</TamperSealButton>
+```
+
+## Props
+
+- `children` (ReactNode, default "Delete project"): the action label, revealed once the seal is broken.
+- `sealLabel` (string, default "Peel to unlock"): text printed on the seal; read to screen readers while sealed.
+- `serial` (number, default 4213): serial number on the first seal; each fresh seal counts up.
+- `tearThreshold` (number 0-1, default 0.4): share of the seal that must be lifted on release for it to tear.
+- `resealAfter` (ms, default 1600): delay before a fresh seal goes back on after a click; 0 leaves it open.
+- `onSealBreak` (() => void): fired when the seal tears free.
+- `sound` (boolean, default false): synthesized Web Audio sounds (adhesive crackle, rip, bin lid, reseal).
+- `onClick`: fires only once the seal is broken. Other `<button>` attributes pass through.
+
+## Behaviour
+
+- Only the dog-eared corner is a handle. Hover lifts it; a click on the seal tugs it to show where to grab.
+- Keyboard: focus lifts the corner, Enter or Space peels, Escape cancels.
+- Touch: the corner tugs once on scroll into view; peeling gives haptic ticks where supported.
+- Reduced motion: the seal fades away and back instead of peeling.
+
+## Links
+
+- Demo and playground: https://tamper-seal-button.vercel.app
+- Source: https://github.com/dhruxvsharma/tamper-seal-button
+- Author: Dhruv Sharma, https://github.com/dhruxvsharma, https://x.com/Dhruxvsharma, https://www.linkedin.com/in/dhruxvsharma/

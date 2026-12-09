@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-09T17:13:40.129Z",
+        "reason": "Claude: index.html only holds the plain-HTML crawler fallback, hidden whenever JavaScript runs; the visible page's type lives in src/App.tsx"
+      }
+    ]
+  }
+}

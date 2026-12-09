@@ -1,4 +1,10 @@
-# TamperSealButton
+# Tamper Seal Button
+
+**A React button for dangerous actions, sealed under a tamper-evident label you peel off to unlock.**
+
+[Live demo and playground](https://tamper-seal-button.vercel.app) · [Install](#use-it-in-your-project) · [Props](#props)
+
+[![Tamper Seal Button: a dark button sealed under a silver security label, its corner peeled back](public/og.png)](https://tamper-seal-button.vercel.app)
 
 A dark action button sealed under a tamper-evident security label, like the ones on server racks, meter boxes and warranty screws. The button does nothing until you grab the dog-eared corner and peel the label away. Its adhesive side reads VOID as it lifts, and past the tear point it rips free and the button comes alive. Click it and a fresh seal, with the next serial number, is pressed back on.
 
@@ -12,6 +18,16 @@ pnpm dev
 ```
 
 ## Use it in your project
+
+### With the shadcn CLI
+
+```bash
+npx shadcn@latest add https://tamper-seal-button.vercel.app/r/tamper-seal-button.json
+```
+
+This adds `components/tamper-seal-button.tsx` and installs `motion`, `clsx` and `tailwind-merge`.
+
+### By hand
 
 The component is one file: [`src/components/tamper-seal-button.tsx`](src/components/tamper-seal-button.tsx). Copy it into your project and install its dependencies:
 
@@ -80,6 +96,12 @@ Any other `<button>` attributes are passed through to the button.
 The padlock and dustbin icons are `lock-close` and `delete-dustbin-01` from the free [Pikaicons](https://pikaicons.com) set (MIT), inlined in the component.
 
 TamperSealButton is also proposed for [Evil Buttons](https://www.evilbuttons.com) in [shadcn-labs/evil-buttons#52](https://github.com/shadcn-labs/evil-buttons/pull/52).
+
+## Author
+
+Made by **Dhruv Sharma**. Find me on [X](https://x.com/Dhruxvsharma), [LinkedIn](https://www.linkedin.com/in/dhruxvsharma/) and [GitHub](https://github.com/dhruxvsharma).
+
+If you use it, a star on the repo helps other people find it.
 
 ## License
 
