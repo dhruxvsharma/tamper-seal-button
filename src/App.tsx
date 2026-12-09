@@ -1,6 +1,7 @@
 import * as React from "react";
 import { TamperSealButton } from "@/components/tamper-seal-button";
 import { cn } from "@/lib/utils";
+import { Playground } from "@/playground";
 
 const REPO = "https://github.com/dhruxvsharma/tamper-seal-button";
 const SOUND_KEY = "tamper-seal-sound";
@@ -374,6 +375,16 @@ export function App() {
             </TamperSealButton>
           </Cell>
         </div>
+      </section>
+
+      <div className="rule hatch" />
+
+      <section className="rule" aria-labelledby="playground">
+        <h2 id="playground" className="flex items-center justify-between border-b border-line px-4 py-3 font-mono text-[0.72rem] uppercase tracking-wider text-muted sm:px-6">
+          Playground
+          <span className="normal-case tracking-normal text-faint">tweak it, then copy the code</span>
+        </h2>
+        <Playground sound={sound} onSound={toggleSound} />
       </section>
 
       <div className="rule hatch" />
