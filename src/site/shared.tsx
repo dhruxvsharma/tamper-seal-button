@@ -20,7 +20,7 @@ export const MORE = [
 /** Links that leave the page open in a new tab; anchors within it stay put. */
 export const away = (href: string) => (/^https?:/.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
-export const wrap = "mx-auto w-full max-w-[1168px] px-5 sm:px-6";
+export const wrap = "px-5 sm:px-7";
 
 export function useCopy() {
   const [copied, setCopied] = useState(false);
@@ -49,21 +49,20 @@ export function useWidth<T extends HTMLElement>(initial: number) {
   return [ref, width] as const;
 }
 
-export const heading = "text-[2.1rem] leading-[1.05] font-semibold tracking-[-0.038em] sm:text-[2.9rem]";
+export const heading = "text-[1.5rem] leading-tight font-semibold tracking-[-0.032em]";
 
-export function Section({ id, title, intro, children }: { id: string; title: string; intro?: ReactNode; children: ReactNode }) {
+/** `flush` content runs the full width of the strip, edge to edge. */
+export function Section({ id, title, intro, flush, children }: { id: string; title: string; intro?: ReactNode; flush?: boolean; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`}>
       <div className="perforation" aria-hidden />
-      <div className={cn(wrap, "py-20 sm:py-28")}>
-        <div className="mb-9 max-w-[42rem] sm:mb-12">
-          <h2 id={`${id}-title`} className={heading}>
-            {title}
-          </h2>
-          {intro ? <p className="mt-4 text-[1.06rem] leading-relaxed text-pretty text-muted">{intro}</p> : null}
-        </div>
-        {children}
+      <div className={cn(wrap, "pt-10 pb-6")}>
+        <h2 id={`${id}-title`} className={heading}>
+          {title}
+        </h2>
+        {intro ? <p className="mt-1.5 text-pretty text-muted">{intro}</p> : null}
       </div>
+      <div className={flush ? "border-t border-line" : cn(wrap, "pb-11")}>{children}</div>
     </section>
   );
 }
@@ -73,8 +72,8 @@ export function CopyLine({ text, shown, solid }: { text: string; shown?: ReactNo
   const [copied, copy] = useCopy();
   return (
     <button type="button" onClick={() => copy(text)} className={cn("btn w-full min-w-0 !justify-between text-left", solid && "btn-solid")}>
-      <span className="min-w-0 truncate font-mono text-[0.82rem]">{shown ?? text}</span>
-      <span className={cn("inline-flex items-center gap-1.5 text-[0.85rem]", !solid && "text-muted")}>
+      <span className="min-w-0 truncate font-mono text-[0.78rem]">{shown ?? text}</span>
+      <span className={cn("inline-flex items-center gap-1.5 text-[0.82rem]", !solid && "text-muted")}>
         <span key={String(copied)} className="swap-in">
           <Icon name={copied ? "check" : "copy"} />
         </span>

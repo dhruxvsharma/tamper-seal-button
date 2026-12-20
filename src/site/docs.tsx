@@ -2,30 +2,29 @@ import { useState, type ReactNode } from "react";
 import { TamperSealButton } from "@/components/tamper-seal-button";
 import { cn } from "@/lib/utils";
 import { Icon } from "./icons";
-import { away, CopyLine, heading, REGISTRY, REPO, Section, wrap } from "./shared";
+import { away, CopyLine, REGISTRY, REPO, Section } from "./shared";
 
 /* ------------------------------------------------------------------ in use */
 
 function Use({ title, text, children, className }: { title: string; text: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <figure className={cn("flex min-w-0 flex-col", className)}>
-      <div className="grid flex-1 place-items-center overflow-hidden rounded-[20px] bg-field px-4 py-12 shadow-[inset_0_0_0_1px_var(--line)] sm:px-10">{children}</div>
-      <figcaption className="mt-4 max-w-[34rem]">
-        <span className="text-[1.05rem] font-semibold tracking-[-0.015em]">{title}</span>
-        <span className="mt-1 block text-[0.95rem] leading-relaxed text-pretty text-muted">{text}</span>
+    <figure className={cn("flex min-w-0 flex-col p-5 sm:p-7", className)}>
+      <div className="grid flex-1 place-items-center pb-6">{children}</div>
+      <figcaption className="text-[0.87rem] leading-relaxed text-pretty text-muted">
+        <span className="font-medium text-foreground">{title}.</span> {text}
       </figcaption>
     </figure>
   );
 }
 
-const Code = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.88em] text-foreground">{children}</code>;
+const Code = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.88em] whitespace-nowrap text-foreground">{children}</code>;
 
 export function InUse({ sound }: { sound: boolean }) {
   return (
-    <Section id="in-use" title="For the buttons that scare you" intro="These are all the real component. Go on, nothing here gets deleted.">
-      <div className="grid gap-x-6 gap-y-12 lg:grid-cols-2">
+    <Section flush id="in-use" title="For the buttons that scare you" intro="These are all the real component. Go on, nothing here gets deleted.">
+      <div className="grid bg-field max-md:divide-y max-md:divide-line md:grid-cols-2">
         <Use
-          className="lg:row-span-2"
+          className="md:row-span-2 md:border-r md:border-line"
           title="A danger zone"
           text={
             <>
@@ -33,17 +32,17 @@ export function InUse({ sound }: { sound: boolean }) {
             </>
           }
         >
-          <div className="w-full max-w-[25rem]">
-            <p className="text-[1.5rem] leading-tight font-semibold tracking-[-0.03em]">Delete this workspace</p>
-            <p className="mt-2.5 text-[0.98rem] leading-relaxed text-pretty text-muted">Everything in Northwind goes with it, and support can’t bring it back.</p>
-            <dl className="my-7 divide-y divide-line border-y border-line text-[0.95rem]">
+          <div className="w-full">
+            <p className="text-[1.1rem] leading-tight font-semibold tracking-[-0.02em]">Delete this workspace</p>
+            <p className="mt-1.5 text-[0.9rem] leading-relaxed text-pretty text-muted">Everything in Northwind goes with it, and support can’t bring it back.</p>
+            <dl className="my-5 divide-y divide-line border-y border-line text-[0.87rem]">
               {[
                 ["Projects", "14"],
                 ["Members", "3"],
                 ["Files", "2,308"],
                 ["Storage", "212 GB"],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between py-3">
+                <div key={k} className="flex justify-between py-2">
                   <dt className="text-muted">{k}</dt>
                   <dd className="tabular-nums">{v}</dd>
                 </div>
@@ -55,6 +54,7 @@ export function InUse({ sound }: { sound: boolean }) {
           </div>
         </Use>
         <Use
+          className="md:border-b md:border-line"
           title="Production data"
           text={
             <>
@@ -62,8 +62,8 @@ export function InUse({ sound }: { sound: boolean }) {
             </>
           }
         >
-          <div className="flex w-full max-w-[27rem] flex-col gap-5">
-            <p className="font-mono text-[0.9rem] leading-relaxed">
+          <div className="flex w-full flex-col gap-4">
+            <p className="font-mono text-[0.82rem] leading-relaxed">
               <span className="text-accent">DROP TABLE</span> orders;
               <span className="mt-1 block text-subtle">1,204,118 rows on production</span>
             </p>
@@ -80,12 +80,12 @@ export function InUse({ sound }: { sound: boolean }) {
             </>
           }
         >
-          <div className="flex w-full max-w-[27rem] flex-wrap items-center justify-between gap-5">
+          <div className="flex w-full flex-wrap items-center justify-between gap-4">
             <p className="leading-snug">
               <span className="block font-medium">Studio iPad</span>
-              <span className="text-[0.93rem] text-subtle">Last seen 2 minutes ago</span>
+              <span className="text-[0.85rem] text-subtle">Last seen 2 minutes ago</span>
             </p>
-            <TamperSealButton sound={sound} serial={58} sealLabel="Void if removed" className="h-9 min-w-56 text-[13.5px]">
+            <TamperSealButton sound={sound} serial={58} sealLabel="Void if removed" className="h-9 min-w-48 text-[13px]">
               Wipe device
             </TamperSealButton>
           </div>
@@ -129,52 +129,48 @@ export function Install() {
   };
   return (
     <Section id="install" title="Add it to your project" intro="You need React 19 and Tailwind CSS 4. The component is one file, and it’s yours to change.">
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[5fr_6fr]">
-        <div className="min-w-0">
-          <div role="group" aria-label="Package manager" className="mb-3 flex gap-1">
-            {(Object.keys(RUN) as Manager[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={m === pm}
-                onClick={() => pick(m)}
-                className={cn("h-9 rounded-[9px] px-3.5 text-[0.9rem] font-medium transition-colors", m === pm ? "bg-foreground/10 text-foreground" : "text-subtle hover:text-foreground")}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-          <CopyLine text={`${RUN[pm]} shadcn@latest add ${REGISTRY}`} />
-          <p className="mt-8 mb-3 text-[0.97rem] text-pretty text-muted">
-            Without shadcn, copy{" "}
-            <a className="link" href={`${REPO}/blob/main/src/components/tamper-seal-button.tsx`} {...away(REPO)}>
-              tamper-seal-button.tsx
-            </a>{" "}
-            and add what it uses:
-          </p>
-          <CopyLine text={`${ADD[pm]} motion clsx tailwind-merge`} />
-        </div>
-        <pre className="min-w-0 overflow-x-auto rounded-[16px] bg-field p-6 font-mono text-[0.78rem] leading-[1.75] text-muted shadow-[inset_0_0_0_1px_var(--line)]" tabIndex={0} aria-label="How to use it">
-          <code>{USAGE}</code>
-        </pre>
+      <div role="group" aria-label="Package manager" className="mb-2.5 flex gap-1">
+        {(Object.keys(RUN) as Manager[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={m === pm}
+            onClick={() => pick(m)}
+            className={cn("h-8 rounded-[8px] px-3 text-[0.84rem] font-medium transition-colors", m === pm ? "bg-foreground/10 text-foreground" : "text-subtle hover:text-foreground")}
+          >
+            {m}
+          </button>
+        ))}
       </div>
+      <CopyLine text={`${RUN[pm]} shadcn@latest add ${REGISTRY}`} />
+      <pre className="mt-2.5 overflow-x-auto rounded-[11px] bg-field px-4 py-4 font-mono text-[0.78rem] leading-[1.7] text-muted shadow-[inset_0_0_0_1px_var(--line)]" tabIndex={0} aria-label="How to use it">
+        <code>{USAGE}</code>
+      </pre>
+      <p className="mt-6 mb-2.5 text-[0.9rem] text-pretty text-muted">
+        Without shadcn, copy{" "}
+        <a className="link" href={`${REPO}/blob/main/src/components/tamper-seal-button.tsx`} {...away(REPO)}>
+          tamper-seal-button.tsx
+        </a>{" "}
+        and add what it uses:
+      </p>
+      <CopyLine text={`${ADD[pm]} motion clsx tailwind-merge`} />
 
-      <h3 id="props" className="mt-20 mb-5 text-[1.5rem] font-semibold tracking-[-0.03em]">
+      <h3 id="props" className="mt-11 mb-3 text-[1.05rem] font-semibold tracking-[-0.02em]">
         Props
       </h3>
       <dl className="border-t border-line">
         {PROPS.map(([name, type, def, text]) => (
-          <div key={name} className="grid gap-x-6 gap-y-1 border-b border-line py-3.5 md:grid-cols-[10rem_minmax(0,1fr)_auto] md:items-baseline">
-            <dt className="font-mono text-[0.88rem]">{name}</dt>
-            <dd className="text-[0.97rem] text-muted max-md:order-last">{text}</dd>
-            <dd className="font-mono text-[0.82rem] text-subtle">
+          <div key={name} className="grid gap-x-6 gap-y-1 border-b border-line py-2.5 md:grid-cols-[8.5rem_minmax(0,1fr)_auto] md:items-baseline">
+            <dt className="font-mono text-[0.8rem]">{name}</dt>
+            <dd className="text-[0.87rem] text-muted max-md:order-last">{text}</dd>
+            <dd className="font-mono text-[0.75rem] text-subtle">
               {type}
               {def ? <span className="text-foreground"> = {def}</span> : null}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-[0.95rem] text-subtle">Every other button attribute is passed straight through.</p>
+      <p className="mt-3 text-[0.87rem] text-subtle">Every other button attribute is passed straight through.</p>
     </Section>
   );
 }
@@ -202,24 +198,18 @@ const QUESTIONS: [string, string][] = [
 
 export function Questions() {
   return (
-    <section id="questions" aria-labelledby="questions-title">
-      <div className="perforation" aria-hidden />
-      <div className={cn(wrap, "grid gap-10 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-16")}>
-        <h2 id="questions-title" className={heading}>
-          Good questions
-        </h2>
-        <div className="border-t border-line">
-          {QUESTIONS.map(([q, a]) => (
-            <details key={q} className="border-b border-line">
-              <summary className="flex items-center justify-between gap-6 py-5 text-[1.08rem] font-medium tracking-[-0.012em]">
-                {q}
-                <Icon name="plus" className="plus text-subtle" />
-              </summary>
-              <p className="max-w-[38rem] pb-6 leading-relaxed text-pretty text-muted">{a}</p>
-            </details>
-          ))}
-        </div>
+    <Section id="questions" title="Good questions">
+      <div className="border-t border-line">
+        {QUESTIONS.map(([q, a]) => (
+          <details key={q} className="border-b border-line">
+            <summary className="flex items-center justify-between gap-6 py-3 text-[0.95rem] font-medium tracking-[-0.01em]">
+              {q}
+              <Icon name="plus" className="plus text-subtle" />
+            </summary>
+            <p className="max-w-[40rem] pb-4 text-[0.9rem] leading-relaxed text-pretty text-muted">{a}</p>
+          </details>
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }

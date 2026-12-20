@@ -16,7 +16,7 @@ const LINKS: { href: string; icon: IconName; label: string }[] = [
   { href: GITHUB, icon: "github", label: "GitHub" },
 ];
 
-/** Who made it: a certificate of authenticity, with an engraved border and a foil sticker. */
+/** Who made it, beside a foil sticker that catches the light as you move over it. */
 export function Maker() {
   const card = useRef<HTMLDivElement>(null);
   const tilt = (e: PointerEvent) => {
@@ -27,54 +27,41 @@ export function Maker() {
   return (
     <section id="maker" aria-labelledby="maker-title">
       <div className="perforation" aria-hidden />
-      <div className={cn(wrap, "py-20 sm:py-28")}>
-        <div ref={card} onPointerMove={tilt} className="certificate relative overflow-hidden rounded-[24px] bg-field p-3 shadow-[inset_0_0_0_1px_var(--line)]">
-          <div className="relative grid items-center gap-10 rounded-[14px] border border-line px-6 py-10 outline outline-offset-[3px] outline-line sm:px-12 sm:py-14 md:grid-cols-[minmax(0,1fr)_auto] lg:px-16">
-            <div className="relative z-10">
-              <div className="flex items-center gap-4">
-                <img src={FACE} alt="Dhruv Sharma" width={72} height={72} loading="lazy" className="size-[72px] rounded-full bg-well" />
-                <p className="text-[1.02rem] leading-snug text-muted">
-                  A genuine, handmade
-                  <br />
-                  button by
-                </p>
-              </div>
-              <h2 id="maker-title" className="mt-6 text-[clamp(2.7rem,6.6vw,4.9rem)] leading-[0.95] font-semibold tracking-[-0.055em]">
-                Dhruv Sharma
-              </h2>
-              <p className="mt-5 max-w-[33rem] text-[1.1rem] leading-relaxed text-pretty text-muted">
-                I’m a designer learning design engineering, with a soft spot for interfaces you can feel. I also edit video and create content. If you build something with this, I’d love to see it.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-2.5">
-                {LINKS.map((m, i) => (
-                  <a key={m.label} href={m.href} target="_blank" rel="me noopener noreferrer" className={cn("btn", i === 0 && "btn-solid")}>
-                    <Icon name={m.icon} className="size-[15px]" />
-                    {m.label}
-                  </a>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-7 max-md:justify-between max-md:gap-4 md:flex-col">
-              <div className="relative shrink-0">
-                <svg aria-hidden viewBox="0 0 200 200" className="pointer-events-none absolute top-1/2 left-1/2 w-[285%] max-w-none -translate-1/2" fill="none" style={{ stroke: "var(--engrave)" }}>
-                  <path d={MEDALLION} strokeWidth=".22" />
-                </svg>
-                <Hologram className="relative size-[230px] -rotate-[8deg] max-lg:size-[190px] max-sm:size-[138px]" />
-              </div>
-              <div aria-hidden className="relative w-[190px] text-center max-sm:w-[120px]">
-                <span className="block -rotate-[4deg] font-hand text-[3.2rem] leading-none font-medium max-sm:text-[2.5rem]">Dhruv</span>
-                <span className="mt-1 block border-t border-foreground/25 pt-2 text-[0.9rem] text-subtle">Signed by the maker</span>
-              </div>
-            </div>
+      <div ref={card} onPointerMove={tilt} className={cn(wrap, "certificate relative flex items-center justify-between gap-8 overflow-hidden py-10 sm:pr-14")}>
+        <div className="relative z-10 min-w-0">
+          <div className="flex items-center gap-3.5">
+            <img src={FACE} alt="Dhruv Sharma" width={52} height={52} loading="lazy" className="size-[52px] rounded-full bg-well" />
+            <h2 id="maker-title" className="text-[1.75rem] leading-tight font-semibold tracking-[-0.038em]">
+              Hi, I’m Dhruv Sharma
+            </h2>
+          </div>
+          <p className="mt-4 max-w-[27rem] leading-relaxed text-pretty text-muted">
+            I designed and built this button. I’m a designer learning design engineering, with a soft spot for interfaces you can feel. If you make something with it, I’d love to see it.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {LINKS.map((m, i) => (
+              <a key={m.label} href={m.href} target="_blank" rel="me noopener noreferrer" className={cn("btn", i === 0 && "btn-solid")}>
+                <Icon name={m.icon} className="size-3.5" />
+                {m.label}
+              </a>
+            ))}
           </div>
         </div>
+        <div className="relative shrink-0 max-sm:hidden">
+          <svg aria-hidden viewBox="0 0 200 200" className="pointer-events-none absolute top-1/2 left-1/2 w-[290%] max-w-none -translate-1/2" fill="none" style={{ stroke: "var(--engrave)" }}>
+            <path d={MEDALLION} strokeWidth=".26" />
+          </svg>
+          <Hologram className="relative size-[158px] -rotate-[8deg]" />
+        </div>
+      </div>
 
-        <h3 className="mt-16 mb-6 text-[1.5rem] font-semibold tracking-[-0.03em]">More things I’ve made</h3>
-        <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-3">
+      <div className={cn(wrap, "border-t border-line pt-7 pb-10")}>
+        <h3 className="mb-4 text-[1.05rem] font-semibold tracking-[-0.02em]">More things I’ve made</h3>
+        <ul className="grid gap-4 sm:grid-cols-3">
           {MORE.map((m) => (
             <li key={m.name}>
-              <a href={m.href} {...away(m.href)} className="group block">
-                <span className="block aspect-[1200/630] overflow-hidden rounded-[14px] bg-field shadow-[0_0_0_1px_var(--line)]">
+              <a href={m.href} {...away(m.href)} className="group block max-sm:flex max-sm:items-center max-sm:gap-4">
+                <span className="block aspect-[1200/630] max-sm:w-[7.5rem] max-sm:shrink-0 overflow-hidden rounded-[11px] bg-field shadow-[0_0_0_1px_var(--line)]">
                   <img
                     src={m.image}
                     alt=""
@@ -84,11 +71,13 @@ export function Maker() {
                     className="size-full object-cover transition-[scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                   />
                 </span>
-                <span className="mt-3.5 flex items-center gap-1.5 font-semibold tracking-[-0.015em]">
+                <span className="block min-w-0">
+                <span className="mt-2.5 flex items-center gap-1.5 text-[0.9rem] font-medium max-sm:mt-0">
                   {m.name}
-                  <Icon name="out" className="size-3.5 text-subtle transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+                  <Icon name="out" className="size-3 text-subtle transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
                 </span>
-                <span className="mt-0.5 block text-[0.95rem] text-muted">{m.text}</span>
+                <span className="block text-[0.85rem] text-muted">{m.text}</span>
+                </span>
               </a>
             </li>
           ))}

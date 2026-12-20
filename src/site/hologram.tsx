@@ -10,10 +10,10 @@ const EDGE =
 const ROSE = rosette(21, 8, 9, 8, 62);
 const ROSE_2 = rosette(17, 5, 7, 5, 45);
 
-/** A foil sticker of authenticity. Its colours turn with --tilt, set by the pointer over the card. */
+/** A foil sticker. Its colours turn with --tilt, set by the pointer over the card. */
 export function Hologram({ className }: { className?: string }) {
   return (
-    <div className={className} role="img" aria-label="A foil sticker that reads: genuine Dhruv Sharma, peel with care">
+    <div className={className} role="img" aria-label="A foil sticker that reads: made by Dhruv Sharma, peel with care">
       <div className="holo relative size-full">
         <div className="holo-foil absolute inset-0" style={{ clipPath: "url(#holo-edge)" }}>
           <div className="holo-rainbow absolute inset-0" />
@@ -35,7 +35,7 @@ export function Hologram({ className }: { className?: string }) {
           </g>
           <text fill="#1c2230" fillOpacity=".8" fontSize="10" fontWeight="700" fontFamily="Schibsted Grotesk, sans-serif">
             <textPath href="#holo-ring" textLength="474" lengthAdjust="spacing">
-              GENUINE DHRUV SHARMA · PEEL WITH CARE ·
+              MADE BY DHRUV SHARMA · PEEL WITH CARE ·
             </textPath>
           </text>
           <circle cx="100" cy="100" r="27" fill="#f4f6f9" fillOpacity=".86" stroke="#1c2230" strokeOpacity=".3" strokeWidth=".6" />

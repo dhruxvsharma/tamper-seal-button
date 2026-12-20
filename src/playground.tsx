@@ -21,7 +21,7 @@ const SIZES: { value: Size; label: string; className?: string }[] = [
   { value: "large", label: "Large", className: "h-14" },
 ];
 
-const row = "relative flex h-11 items-center justify-between gap-4 overflow-hidden rounded-[10px] bg-well px-4 text-[0.93rem]";
+const row = "relative flex h-9 items-center justify-between gap-4 overflow-hidden rounded-[9px] bg-well px-3 text-[0.85rem]";
 
 function TextRow({ label, value, onChange, maxLength = 32, inputMode }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; inputMode?: "numeric" }) {
   const id = React.useId();
@@ -70,7 +70,7 @@ function SliderRow({
       <label htmlFor={id} className="relative text-muted">
         {label}
       </label>
-      <span className="relative font-mono text-[0.8rem] tabular-nums">{format(value)}</span>
+      <span className="relative font-mono text-[0.76rem] tabular-nums">{format(value)}</span>
       <input
         id={id}
         type="range"
@@ -99,7 +99,7 @@ function SegmentRow<T extends string>({ label, value, options, onChange }: { lab
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-8 rounded-[7px] px-3 text-[0.82rem] font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+              "h-7 rounded-[6px] px-2.5 text-[0.79rem] font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
               value === option.value && "bg-segment text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.2)]",
             )}
           >
@@ -115,7 +115,7 @@ function SwitchRow({ label, hint, on, onChange }: { label: string; hint: string;
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={cn(row, "w-full text-left focus-visible:outline-2 focus-visible:outline-ring")}>
       <span className="text-muted">
-        {label} <span className="hidden text-subtle sm:inline">({hint})</span>
+        {label} <span className="text-subtle">({hint})</span>
       </span>
       <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-accent" : "bg-foreground/15")}>
         <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left]", on ? "left-[1.125rem]" : "left-0.5")} />
@@ -156,9 +156,9 @@ export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: b
   const size = SIZES.find((option) => option.value === settings.size)?.className;
 
   return (
-    <div className="grid overflow-hidden rounded-[20px] bg-field shadow-[inset_0_0_0_1px_var(--line)] lg:grid-cols-[minmax(0,1fr)_25rem]">
+    <div className="grid bg-field md:grid-cols-[minmax(0,1fr)_19.5rem]">
       <div className="flex min-w-0 flex-col">
-        <div className="relative flex min-h-72 flex-1 items-center justify-center px-4 py-16 sm:min-h-96">
+        <div className="relative flex min-h-52 flex-1 items-center justify-center px-4 py-12">
           {/* A new serial means a new roll of seals: start the button over. */}
           <TamperSealButton
             key={settings.serial || DEFAULTS.serial}
@@ -172,18 +172,18 @@ export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: b
           >
             {settings.children.trim() || DEFAULTS.children}
           </TamperSealButton>
-          <p aria-live="polite" className="absolute inset-x-0 bottom-5 text-center text-sm text-subtle tabular-nums">
+          <p aria-live="polite" className="absolute inset-x-0 bottom-4 text-center text-[0.83rem] text-subtle tabular-nums">
             {events === 0 ? "Seal intact" : `${events} ${events === 1 ? "seal" : "seals"} broken`}
           </p>
         </div>
         <div className="relative border-t border-line">
-          <pre className="overflow-x-auto px-5 py-5 font-mono text-[0.8rem] leading-relaxed text-muted sm:px-7" tabIndex={0} aria-label="Code for this button">
+          <pre className="overflow-x-auto px-5 py-4 font-mono text-[0.76rem] leading-relaxed text-muted sm:px-7" tabIndex={0} aria-label="Code for this button">
             <code>{code}</code>
           </pre>
           <button
             type="button"
             onClick={() => void navigator.clipboard?.writeText(code).then(() => setCopied(true))}
-            className="btn !absolute top-3.5 right-3.5 !h-9 !rounded-[9px] bg-field !px-3 !text-[0.82rem]"
+            className="btn !absolute top-3 right-3 !h-8 !rounded-[8px] bg-field !px-2.5 !text-[0.78rem]"
           >
             <span key={String(copied)} className="swap-in">
               <Icon name={copied ? "check" : "copy"} className="size-3.5" />
@@ -193,14 +193,14 @@ export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: b
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border-line p-4 max-lg:border-t sm:p-6 lg:border-l">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-[1.05rem] font-semibold tracking-[-0.015em]">Settings</h3>
+      <div className="flex flex-col gap-1.5 border-line p-5 max-md:border-t md:border-l">
+        <div className="mb-1 flex items-center justify-between">
+          <h3 className="text-[0.95rem] font-semibold tracking-[-0.015em]">Settings</h3>
           <button
             type="button"
             disabled={!changed}
             onClick={() => setSettings(DEFAULTS)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[0.82rem] font-medium text-muted transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[0.8rem] font-medium text-muted transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
             <Icon name="undo" className="size-3.5" />
             Reset
@@ -228,7 +228,7 @@ export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: b
           label="Reseal after"
           value={settings.resealAfter}
           min={0}
-          max={5000}
+          max={4000}
           step={100}
           format={(value) => (value === 0 ? "never" : `${(value / 1000).toFixed(1)} s`)}
           onChange={set("resealAfter")}
