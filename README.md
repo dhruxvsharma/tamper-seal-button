@@ -4,7 +4,7 @@
 
 [Live demo and playground](https://tamper-seal-button.vercel.app) · [Install](#use-it-in-your-project) · [Props](#props)
 
-[![Tamper Seal Button: a silver security label half peeled off a black button, its back printed VOID](https://tamper-seal-button.vercel.app/og.png?v=2)](https://tamper-seal-button.vercel.app)
+[![Tamper Seal Button: a silver security label half peeled off a black button, its back printed VOID](https://tamper-seal-button.vercel.app/og.png?v=3)](https://tamper-seal-button.vercel.app)
 
 A dark action button sealed under a tamper-evident security label, like the ones on server racks, meter boxes and warranty screws. The button does nothing until you grab the dog-eared corner and peel the label away. Its adhesive side reads VOID as it lifts, and past the tear point it rips free and the button comes alive. Click it and a fresh seal, with the next serial number, is pressed back on.
 

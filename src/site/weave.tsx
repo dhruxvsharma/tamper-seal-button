@@ -10,8 +10,9 @@ const SHADES = 40;
  * The woven print inside a security envelope: short strokes leaning left and right in turn. Soft
  * light drifts across it, strokes near the pointer turn to face it, and a torn seal (`broken`)
  * sends one ripple out from the middle. It thins out behind the button and the words.
+ * `scale` draws the whole thing larger, for the link preview.
  */
-export function Weave({ broken, className }: { broken: boolean; className?: string }) {
+export function Weave({ broken = false, scale = 1, className }: { broken?: boolean; scale?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const brokeAt = useRef(-1e9);
   useEffect(() => {
@@ -98,11 +99,11 @@ export function Weave({ broken, className }: { broken: boolean; className?: stri
     };
     const ro = new ResizeObserver(() => {
       const dpr = Math.min(2, devicePixelRatio || 1);
-      w = canvas.clientWidth;
-      h = canvas.clientHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      w = canvas.clientWidth / scale;
+      h = canvas.clientHeight / scale;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
       paint();
     });
     ro.observe(canvas);
@@ -118,8 +119,8 @@ export function Weave({ broken, className }: { broken: boolean; className?: stri
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       const box = canvas.getBoundingClientRect();
-      at.tx = e.clientX - box.left;
-      at.ty = e.clientY - box.top;
+      at.tx = (e.clientX - box.left) / scale;
+      at.ty = (e.clientY - box.top) / scale;
       if (at.near < 0.02) {
         at.x = at.tx;
         at.y = at.ty;
@@ -140,7 +141,7 @@ export function Weave({ broken, className }: { broken: boolean; className?: stri
       sheet.removeEventListener("pointermove", move);
       sheet.removeEventListener("pointerleave", leave);
     };
-  }, []);
+  }, [scale]);
 
   return <canvas ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-0 w-full text-foreground", className)} />;
 }
