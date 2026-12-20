@@ -4,7 +4,7 @@
 
 [Live demo and playground](https://tamper-seal-button.vercel.app) · [Install](#use-it-in-your-project) · [Props](#props)
 
-[![Tamper Seal Button: a dark button sealed under a silver security label, its corner peeled back](public/og.png)](https://tamper-seal-button.vercel.app)
+[![Tamper Seal Button: a silver security label half peeled off a black button, its back printed VOID](https://tamper-seal-button.vercel.app/og.png?v=2)](https://tamper-seal-button.vercel.app)
 
 A dark action button sealed under a tamper-evident security label, like the ones on server racks, meter boxes and warranty screws. The button does nothing until you grab the dog-eared corner and peel the label away. Its adhesive side reads VOID as it lifts, and past the tear point it rips free and the button comes alive. Click it and a fresh seal, with the next serial number, is pressed back on.
 
@@ -16,6 +16,8 @@ Built with React, [Motion](https://motion.dev) and Tailwind CSS. The seal is dra
 pnpm install
 pnpm dev
 ```
+
+The share image and the app icons are drawn with the real button: open `/og.html` (or `/og.html?icon`) and see `src/og.tsx`.
 
 ## Use it in your project
 
@@ -99,9 +101,15 @@ TamperSealButton is also proposed for [Evil Buttons](https://www.evilbuttons.com
 
 ## Author
 
-Made by **Dhruv Sharma**. Find me on [X](https://x.com/Dhruxvsharma), [LinkedIn](https://www.linkedin.com/in/dhruxvsharma/) and [GitHub](https://github.com/dhruxvsharma).
+Designed and built by **Dhruv Sharma**, a designer learning design engineering. Find me on [X](https://x.com/dhruxvsharma), [LinkedIn](https://www.linkedin.com/in/dhruxvsharma/) and [GitHub](https://github.com/dhruxvsharma).
 
 If you use it, a star on the repo helps other people find it.
+
+More things I've made:
+
+- [Bubble Wrap Button](https://bubble-wrap-button.vercel.app): pop a few bubbles before it will press.
+- [Safety Match](https://safety-match.vercel.app): strike it along the box to light it.
+- [Notchbar](https://notchbar-kappa.vercel.app): the navbar at the top of the demo.
 
 ## License
 

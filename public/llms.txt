@@ -39,4 +39,38 @@ import { TamperSealButton } from "@/components/tamper-seal-button";
 
 - Demo and playground: https://tamper-seal-button.vercel.app
 - Source: https://github.com/dhruxvsharma/tamper-seal-button
-- Author: Dhruv Sharma, https://github.com/dhruxvsharma, https://x.com/Dhruxvsharma, https://www.linkedin.com/in/dhruxvsharma/
+- Author: Dhruv Sharma, https://github.com/dhruxvsharma, https://x.com/dhruxvsharma, https://www.linkedin.com/in/dhruxvsharma/
+
+## About the author
+
+Dhruv Sharma (@dhruxvsharma) is a designer learning design engineering, with a soft spot for interfaces you can feel. Dhruv also edits video and creates content. Other components by Dhruv:
+
+- [Bubble Wrap Button](https://bubble-wrap-button.vercel.app): a confirm button under bubble wrap you pop open.
+- [Safety Match](https://safety-match.vercel.app): a button you strike before it works.
+- [Notchbar](https://notchbar-kappa.vercel.app): a navbar that hangs from the top of the page.
+
+## Questions
+
+### Should I use this instead of a confirmation dialog?
+
+For a single clear action, yes. It keeps the check on the button itself, so people don’t learn to click through a pop-up. If you need to explain what will be lost, keep the dialog and put the seal on its button.
+
+### Does it work with a keyboard and a screen reader?
+
+Yes. Focusing the button lifts the corner, Enter or Space peels the seal, and a second press runs the action. Escape cancels a peel. Screen readers hear the action’s name and that it’s sealed.
+
+### What about touch screens and reduced motion?
+
+On touch, the corner tugs once when it scrolls into view to show where to pull, and peeling gives light vibration where the phone supports it. With reduced motion on, the seal fades away and back instead of peeling.
+
+### Does it work with Next.js?
+
+Yes. The file starts with “use client”, so it works in the App Router. It needs React 19 and Tailwind CSS 4.
+
+### Can I use it for something other than deleting?
+
+Yes. Both labels are yours to set. The dustbin icon is drawn inside the file, so swap it there for one that suits your action.
+
+### Is it free?
+
+Yes. It’s open source under the MIT licence, for personal and commercial work.

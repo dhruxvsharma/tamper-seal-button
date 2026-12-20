@@ -36,134 +36,177 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* The button's focus ring tokens, plus the page's own. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-ring: var(--ring);
   --color-muted: var(--muted);
-  --color-faint: var(--faint);
+  --color-subtle: var(--subtle);
   --color-line: var(--line);
-  --color-panel: var(--panel);
-  --color-ink: var(--ink);
+  --color-field: var(--field);
+  --color-well: var(--well);
+  --color-segment: var(--segment);
+  --color-accent: var(--accent);
+  /* The promo stage (promo.html) still reads these. */
+  --color-faint: var(--subtle);
+  --color-panel: var(--field);
+  --color-ink: var(--accent);
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-hand: "Caveat", "Segoe Print", cursive;
 }
 
-/* An inspection drawing: foil grey paper, hairline rules, and an inspector's red marker. */
+/* Security printing: label stock, fine engraved lines, and the red of the VOID print. */
 :root {
-  --background: oklch(0.972 0.004 250);
-  --foreground: oklch(0.2 0.012 255);
-  --muted: oklch(0.47 0.012 255);
-  --faint: oklch(0.6 0.01 255);
-  --line: oklch(0.2 0.012 255 / 0.1);
-  --grid: oklch(0.2 0.012 255 / 0.045);
-  --panel: oklch(0.99 0.002 250);
-  --ink: oklch(0.57 0.2 30);
-  --ring: oklch(0.708 0 0);
+  --background: oklch(0.955 0.003 250);
+  --foreground: oklch(0.2 0.01 260);
+  --muted: oklch(0.42 0.011 258);
+  --subtle: oklch(0.51 0.011 258);
+  --faint: oklch(0.51 0.011 258);
+  --line: oklch(0.25 0.012 258 / 0.13);
+  --well: oklch(0.25 0.012 258 / 0.05);
+  --field: oklch(0.985 0.002 250);
+  --segment: #fff;
+  --accent: oklch(0.54 0.19 28);
+  --ring: oklch(0.3 0.01 258);
+  --hole: oklch(0.84 0.006 250);
+  --hole-lip: #fff;
+  --engrave: rgb(56 66 88 / 0.22);
+  --engrave-hot: rgb(214 62 48 / 0.95);
   color-scheme: light;
 }
-
 .dark {
-  --background: oklch(0.15 0.006 255);
-  --foreground: oklch(0.95 0.004 250);
-  --muted: oklch(0.72 0.01 255);
-  --faint: oklch(0.58 0.01 255);
-  --line: oklch(1 0 0 / 0.09);
-  --grid: oklch(1 0 0 / 0.035);
-  --panel: oklch(0.175 0.007 255);
-  --ink: oklch(0.72 0.17 35);
-  --ring: oklch(0.556 0 0);
+  --background: oklch(0.165 0.005 262);
+  --foreground: oklch(0.955 0.003 250);
+  --muted: oklch(0.77 0.008 258);
+  --subtle: oklch(0.64 0.009 258);
+  --faint: oklch(0.64 0.009 258);
+  --line: oklch(1 0 0 / 0.1);
+  --well: oklch(1 0 0 / 0.05);
+  --field: oklch(0.2 0.006 262);
+  --segment: oklch(0.255 0.007 262);
+  --accent: oklch(0.7 0.18 29);
+  --ring: oklch(0.85 0.005 250);
+  --hole: oklch(0.08 0.004 262);
+  --hole-lip: oklch(1 0 0 / 0.14);
+  --engrave: rgb(176 192 222 / 0.17);
+  --engrave-hot: rgb(255 92 72 / 0.95);
   color-scheme: dark;
 }
 
 html {
   overflow-x: clip;
+  scroll-padding-top: 72px;
+  background: var(--background);
 }
-
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 body {
   @apply bg-background font-sans text-foreground antialiased;
+  overflow-x: clip;
 }
-
 ::selection {
-  background: color-mix(in oklch, var(--ink) 25%, transparent);
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
 }
 
-/* A hairline that runs past the rails to both edges of the window. */
-.rule {
-  position: relative;
-}
-.rule::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 50%;
-  width: 100vw;
-  height: 1px;
-  translate: -50% 0;
-  background: var(--line);
-  pointer-events: none;
+@layer base {
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), summary, input[type="range"] { cursor: pointer; }
 }
 
-/* Hatched spacer between sections, like the waste area on a drawing. */
-.hatch {
-  height: 2rem;
-  background: repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 7px);
-}
-
-/* Fine blueprint grid behind the specimen. */
-.blueprint {
-  background-color: var(--panel);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center;
-}
-
-/* Small crosses on the corners where rules meet the rails. */
-.cross {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  translate: -50% -50%;
-  pointer-events: none;
+/* Labels come on a roll, and the sections of this page tear apart like them. */
+.perforation {
+  height: 7px;
   background:
-    linear-gradient(var(--faint), var(--faint)) center / 1px 100% no-repeat,
-    linear-gradient(var(--faint), var(--faint)) center / 100% 1px no-repeat;
+    radial-gradient(circle at 50% 2.6px, var(--hole) 0 2.3px, transparent 2.8px) 50% 0 / 15px 7px repeat-x,
+    radial-gradient(circle at 50% 3.5px, var(--hole-lip) 0 2.3px, transparent 2.8px) 50% 0 / 15px 7px repeat-x;
 }
 
-kbd {
-  @apply inline-flex min-w-5 items-center justify-center rounded-[5px] border border-line bg-panel px-1.5 font-mono text-[0.72rem] leading-5 text-foreground;
-  box-shadow: 0 1px 0 var(--line);
+/* The engraving fades out before it reaches the words. */
+.engraving {
+  -webkit-mask-image: linear-gradient(180deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
+  mask-image: linear-gradient(180deg, transparent 2%, #000 30%, #000 70%, transparent 98%);
 }
 
-/* The marker notes draw themselves in once, after the page settles. */
-@media (prefers-reduced-motion: no-preference) {
-  .draw path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-    animation-delay: var(--delay, 0.5s);
-  }
-  .scrawl {
-    animation: scrawl 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: var(--delay, 0.5s);
-  }
+/* ---- controls ---- */
+.btn {
+  @apply inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[11px] px-4 text-[0.93rem] font-medium whitespace-nowrap;
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color 160ms ease, box-shadow 160ms ease, scale 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
+.btn:hover { background-color: var(--well); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 26%, transparent); }
+.btn:active { scale: 0.975; }
+.btn-solid { color: var(--background); background-color: var(--foreground); box-shadow: none; }
+.btn-solid:hover { background-color: color-mix(in oklab, var(--foreground) 88%, var(--background)); box-shadow: none; }
+.link {
+  @apply font-medium text-foreground underline decoration-1 underline-offset-4;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 32%, transparent);
+  transition: text-decoration-color 160ms ease;
 }
-@keyframes scrawl {
-  from {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
+.link:hover { text-decoration-color: currentColor; }
+
+@keyframes swap-in { from { opacity: 0; scale: 0.6; } }
+.swap-in { display: grid; animation: swap-in 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes line-in { from { opacity: 0; translate: 0 8px; } }
+.line-in { animation: line-in 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* ---- the peel scrubber ---- */
+.scrub { appearance: none; background: none; height: 44px; width: 100%; margin: 0; touch-action: pan-y; }
+.scrub::-webkit-slider-runnable-track { height: 44px; background: none; }
+.scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 34px;
+  margin-top: 5px;
+  border-radius: 9px;
+  background: linear-gradient(#fff, #d9dde2);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 4px 10px -2px rgb(0 0 0 / 0.45);
+  transition: scale 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.scrub:active::-webkit-slider-thumb { scale: 0.93; }
+.scrub::-moz-range-track { height: 44px; background: none; }
+.scrub::-moz-range-thumb {
+  width: 26px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(#fff, #d9dde2);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 4px 10px -2px rgb(0 0 0 / 0.45);
+}
+
+/* ---- the hologram ---- */
+@property --tilt { syntax: "<number>"; inherits: true; initial-value: 0.35; }
+.certificate { transition: --tilt 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35)) drop-shadow(0 14px 22px rgb(0 0 0 / 0.28)); }
+.holo-foil { background: #dfe5ee; }
+.holo-rainbow {
+  background: conic-gradient(from calc(var(--tilt) * 300deg), #f4b9d4, #b9c6ff, #a8ecf0, #bff2c8, #fbf0ac, #ffc9ab, #f4b9d4, #c4c0ff, #a9e6f5, #cdf3bd, #ffe6a6, #f4b9d4);
+}
+.holo-glare {
+  background:
+    linear-gradient(calc(105deg + var(--tilt) * 50deg), transparent calc(var(--tilt) * 80% - 14%), rgb(255 255 255 / 0.85) calc(var(--tilt) * 80% + 8%), transparent calc(var(--tilt) * 80% + 30%)),
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.55), transparent 62%);
+}
+
+/* ---- questions ---- */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+.plus { transition: rotate 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+details[open] > summary .plus { rotate: 45deg; }
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 300ms cubic-bezier(0.22, 1, 0.36, 1), content-visibility 300ms allow-discrete;
   }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
+  details[open]::details-content { height: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap-in, .line-in { animation: none; }
+  .btn, .plus, .certificate, details::details-content { transition: none; }
 }

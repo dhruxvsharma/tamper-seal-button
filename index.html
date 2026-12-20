@@ -3,126 +3,287 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tamper Seal Button · a React button behind a security seal</title>
-    <meta
-      name="description"
-      content="Tamper Seal Button is a free, open-source React button for dangerous actions. It hides under a tamper-evident security label you peel off to unlock. Built with Motion and Tailwind CSS, installs with the shadcn CLI."
-    />
+    <title>Tamper Seal Button · React confirm button by Dhruv Sharma</title>
+    <meta name="description" content="A free React confirm button for delete and other risky actions. It sits under a security seal you peel off to unlock. Works with shadcn/ui and Tailwind CSS. By Dhruv Sharma." />
     <meta name="author" content="Dhruv Sharma" />
+    <meta name="creator" content="Dhruv Sharma" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://tamper-seal-button.vercel.app/" />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#16181d" />
+    <!-- Who made it: rel="me" ties this page to my profiles. -->
+    <link rel="author" href="https://github.com/dhruxvsharma" />
+    <link rel="me" href="https://x.com/dhruxvsharma" />
+    <link rel="me" href="https://www.linkedin.com/in/dhruxvsharma/" />
+    <link rel="me" href="https://github.com/dhruxvsharma" />
 
-    <!-- How the page looks when shared. -->
+    <!-- How the page looks when shared. Raise ?v= when og.png changes, or old previews stick around. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tamper Seal Button" />
     <meta property="og:url" content="https://tamper-seal-button.vercel.app/" />
-    <meta property="og:title" content="Tamper Seal Button · a React button behind a security seal" />
-    <meta property="og:description" content="Put your riskiest action under a tamper-evident label. Peel the corner to unlock it. Open source, built with React, Motion and Tailwind CSS." />
-    <meta property="og:image" content="https://tamper-seal-button.vercel.app/og.png" />
+    <meta property="og:title" content="Tamper Seal Button, by Dhruv Sharma" />
+    <meta property="og:description" content="A React button for the things you can’t undo. It sits under a security seal, and nothing happens until someone peels it off. Designed and built by Dhruv Sharma." />
+    <meta property="og:image" content="https://tamper-seal-button.vercel.app/og.png?v=2" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A dark button sealed under a silver security label, its corner peeled back." />
+    <meta property="og:image:alt" content="A silver security label half peeled off a black button, its back printed VOID, above the name Tamper Seal Button and Dhruv Sharma, @dhruxvsharma" />
+    <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:creator" content="@Dhruxvsharma" />
-    <meta name="twitter:title" content="Tamper Seal Button · a React button behind a security seal" />
-    <meta name="twitter:description" content="Put your riskiest action under a tamper-evident label. Peel the corner to unlock it." />
-    <meta name="twitter:image" content="https://tamper-seal-button.vercel.app/og.png" />
+    <meta name="twitter:site" content="@dhruxvsharma" />
+    <meta name="twitter:creator" content="@dhruxvsharma" />
+    <meta name="twitter:title" content="Tamper Seal Button, by Dhruv Sharma" />
+    <meta name="twitter:description" content="A React button for the things you can’t undo. It sits under a security seal, and nothing happens until someone peels it off. Designed and built by Dhruv Sharma." />
+    <meta name="twitter:image" content="https://tamper-seal-button.vercel.app/og.png?v=2" />
+    <meta name="twitter:image:alt" content="A silver security label half peeled off a black button, its back printed VOID, above the name Tamper Seal Button and Dhruv Sharma, @dhruxvsharma" />
 
-    <!-- Who made it, and what it is, for search engines and AI assistants. -->
+    <!-- Fixed paths, so search engines can find the icon. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0d0e10" />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- What this is and who made it, for search engines and AI assistants. The questions match src/site/docs.tsx. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
             "@type": "Person",
-            "@id": "https://github.com/dhruxvsharma#person",
+            "@id": "https://tamper-seal-button.vercel.app/#dhruv",
             "name": "Dhruv Sharma",
+            "alternateName": "dhruxvsharma",
             "jobTitle": "Designer",
+            "description": "A designer learning design engineering, building interface components you can feel in React. Also a video editor and content creator.",
+            "image": "https://github.com/dhruxvsharma.png",
             "url": "https://github.com/dhruxvsharma",
+            "knowsAbout": [
+              "UX design",
+              "Interaction design",
+              "Design engineering",
+              "Video editing",
+              "React"
+            ],
             "sameAs": [
-              "https://github.com/dhruxvsharma",
-              "https://x.com/Dhruxvsharma",
-              "https://www.linkedin.com/in/dhruxvsharma/"
+              "https://x.com/dhruxvsharma",
+              "https://www.linkedin.com/in/dhruxvsharma/",
+              "https://github.com/dhruxvsharma"
             ]
           },
           {
             "@type": "WebSite",
-            "@id": "https://tamper-seal-button.vercel.app/#website",
+            "@id": "https://tamper-seal-button.vercel.app/#site",
             "url": "https://tamper-seal-button.vercel.app/",
             "name": "Tamper Seal Button",
             "inLanguage": "en",
-            "author": { "@id": "https://github.com/dhruxvsharma#person" }
+            "author": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            },
+            "publisher": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://tamper-seal-button.vercel.app/#page",
+            "url": "https://tamper-seal-button.vercel.app/",
+            "name": "Tamper Seal Button · React confirm button by Dhruv Sharma",
+            "description": "A free React confirm button for delete and other risky actions. It sits under a security seal you peel off to unlock. Works with shadcn/ui and Tailwind CSS. By Dhruv Sharma.",
+            "isPartOf": {
+              "@id": "https://tamper-seal-button.vercel.app/#site"
+            },
+            "about": {
+              "@id": "https://tamper-seal-button.vercel.app/#code"
+            },
+            "author": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            },
+            "dateModified": "2026-12-20",
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://tamper-seal-button.vercel.app/og.png?v=2",
+              "width": 1200,
+              "height": 630
+            }
           },
           {
             "@type": "SoftwareSourceCode",
             "@id": "https://tamper-seal-button.vercel.app/#code",
-            "name": "TamperSealButton",
-            "alternateName": "Tamper Seal Button",
-            "description": "An open-source React button for dangerous actions, sealed under a tamper-evident security label. Peel the dog-eared corner to unlock the action; past the tear point the seal rips free, and after a click a fresh seal is pressed back on.",
+            "name": "Tamper Seal Button",
+            "alternateName": "TamperSealButton",
+            "description": "An open-source React button for dangerous actions, sealed under a tamper-evident label. Peel the corner to unlock it; past the tear point the seal comes off, and after a press a fresh one goes back on.",
             "url": "https://tamper-seal-button.vercel.app/",
             "codeRepository": "https://github.com/dhruxvsharma/tamper-seal-button",
-            "programmingLanguage": ["TypeScript", "React"],
-            "runtimePlatform": "React 19, Tailwind CSS v4, Motion",
+            "programmingLanguage": [
+              "TypeScript",
+              "React"
+            ],
+            "runtimePlatform": "React 19, Tailwind CSS 4, Motion",
             "license": "https://opensource.org/licenses/MIT",
-            "image": "https://tamper-seal-button.vercel.app/og.png",
-            "keywords": "react button, shadcn ui component, tailwind css button, motion animation, destructive action, confirm button, tamper evident seal, peel to unlock",
-            "author": { "@id": "https://github.com/dhruxvsharma#person" },
-            "isPartOf": { "@id": "https://tamper-seal-button.vercel.app/#website" }
+            "isAccessibleForFree": true,
+            "image": "https://tamper-seal-button.vercel.app/og.png?v=2",
+            "keywords": "React confirm button, delete button, destructive action, peel to unlock, shadcn/ui component, Tailwind CSS button, Motion animation, micro-interaction",
+            "author": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            },
+            "creator": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://tamper-seal-button.vercel.app/#questions",
+            "isPartOf": {
+              "@id": "https://tamper-seal-button.vercel.app/#page"
+            },
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Should I use this instead of a confirmation dialog?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "For a single clear action, yes. It keeps the check on the button itself, so people don’t learn to click through a pop-up. If you need to explain what will be lost, keep the dialog and put the seal on its button."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it work with a keyboard and a screen reader?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Focusing the button lifts the corner, Enter or Space peels the seal, and a second press runs the action. Escape cancels a peel. Screen readers hear the action’s name and that it’s sealed."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What about touch screens and reduced motion?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "On touch, the corner tugs once when it scrolls into view to show where to pull, and peeling gives light vibration where the phone supports it. With reduced motion on, the seal fades away and back instead of peeling."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it work with Next.js?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The file starts with “use client”, so it works in the App Router. It needs React 19 and Tailwind CSS 4."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use it for something other than deleting?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Both labels are yours to set. The dustbin icon is drawn inside the file, so swap it there for one that suits your action."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is it free?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. It’s open source under the MIT licence, for personal and commercial work."
+                }
+              }
+            ]
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "Bubble Wrap Button",
+            "description": "A React confirm button under a strip of bubble wrap.",
+            "url": "https://bubble-wrap-button.vercel.app/",
+            "author": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "Safety Match",
+            "description": "A React button you strike along the box before it works.",
+            "url": "https://safety-match.vercel.app/",
+            "author": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "Notchbar",
+            "description": "A React navbar that hangs from the top of the page.",
+            "url": "https://notchbar-kappa.vercel.app/",
+            "author": {
+              "@id": "https://tamper-seal-button.vercel.app/#dhruv"
+            }
           }
         ]
       }
     </script>
 
     <script>
-      // Follow the system theme before first paint, so there is no flash.
-      if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("dark");
+      // The theme in the link (?theme=light), else the one picked last, else dark. Set before the page paints.
+      const asked = new URLSearchParams(location.search).get("theme");
+      const theme = (asked === "light" || asked === "dark" ? asked : null) ?? localStorage.getItem("theme") ?? "dark";
+      document.documentElement.classList.toggle("dark", theme === "dark");
       document.documentElement.classList.add("js");
     </script>
     <style>
-      .js #fallback { visibility: hidden; }
+      html { background: #eeeff1; color-scheme: light; }
+      html.dark { background: #0d0e10; color-scheme: dark; }
+      html.js #fallback { display: none; }
+      #fallback h1 { font-size: 2.75rem; font-weight: 700; line-height: 1.1; margin: 0 0 1rem; }
+      #fallback h2 { font-size: 1.625rem; font-weight: 600; line-height: 1.25; margin: 2.5rem 0 .75rem; }
+      #fallback h3 { font-size: 1.125rem; font-weight: 600; margin: 1.25rem 0 .25rem; }
+      #fallback p { margin: 0 0 1rem; }
+      #fallback pre { overflow-x: auto; }
     </style>
   </head>
   <body>
-    <!-- The page in plain HTML, for crawlers that don't run JavaScript. React replaces it on load. -->
+    <!-- The page in plain HTML, for crawlers and readers without JavaScript. React replaces it on load. -->
     <div id="root">
       <main id="fallback" style="max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem; font-family: system-ui, sans-serif; line-height: 1.6">
         <h1>Tamper Seal Button</h1>
-        <p>For the button nobody should press by accident.</p>
         <p>
-          Tamper Seal Button is an open-source React component for dangerous actions like deleting a project, wiping a
-          database or deploying to production. The action sits under a tamper-evident security label, the kind on
-          server racks and warranty screws. Peel the dog-eared corner to unlock it. Let go too early and it sticks back
-          down. Use it, and a fresh seal with the next serial number goes back on.
+          A React button for the things you can’t undo, like deleting a project or dropping a table. The action sits under a security label, the kind on
+          server racks and warranty screws, and nothing happens until someone peels it off. Let go too early and it sticks back down. Use it, and a fresh
+          seal with the next serial number goes on.
         </p>
-        <h2>Install</h2>
+        <p>Designed and built by <a href="https://x.com/dhruxvsharma" rel="author">Dhruv Sharma (@dhruxvsharma)</a>.</p>
+        <h2>Add it to your project</h2>
         <pre><code>npx shadcn@latest add https://tamper-seal-button.vercel.app/r/tamper-seal-button.json</code></pre>
-        <p>Or copy the single file and install <code>motion clsx tailwind-merge</code>. Needs React 19 and Tailwind CSS v4.</p>
-        <h2>Features</h2>
-        <ul>
-          <li>Peel the corner to unlock; past the tear point the seal rips free.</li>
-          <li>Reseals itself after a click, counting up the serial number.</li>
-          <li>Keyboard support: Enter or Space peels, Escape cancels.</li>
-          <li>Touch and haptics, reduced-motion fallback, light and dark mode.</li>
-          <li>Optional synthesized sound: adhesive crackle, rip and reseal.</li>
-        </ul>
+        <p>Or copy the single file and install <code>motion clsx tailwind-merge</code>. You need React 19 and Tailwind CSS 4.</p>
         <h2>Props</h2>
         <ul>
-          <li><code>sealLabel</code>: text printed on the seal. Default "Peel to unlock".</li>
-          <li><code>serial</code>: serial number on the first seal. Default 4213.</li>
-          <li><code>tearThreshold</code>: share of the seal that must be lifted to tear it. Default 0.4.</li>
-          <li><code>resealAfter</code>: milliseconds before a fresh seal goes back on; 0 leaves it open. Default 1600.</li>
-          <li><code>sound</code>: play synthesized sounds. Default false.</li>
-          <li><code>onSealBreak</code>: called when the seal tears free.</li>
+          <li><code>sealLabel</code>: what’s printed on the seal. Default "Peel to unlock".</li>
+          <li><code>serial</code>: the first seal’s number. Default 4213.</li>
+          <li><code>tearThreshold</code>: how much has to be lifted for it to tear. Default 0.4.</li>
+          <li><code>resealAfter</code>: milliseconds before a fresh seal goes on; 0 leaves it off. Default 1600.</li>
+          <li><code>sound</code>: crackle, rip and reseal, made in the browser. Default false.</li>
+          <li><code>onSealBreak</code>: called the moment the seal tears.</li>
         </ul>
+        <h2>Good questions</h2>
+        <h3>Should I use this instead of a confirmation dialog?</h3>
+        <p>For a single clear action, yes. It keeps the check on the button itself, so people don’t learn to click through a pop-up. If you need to explain what will be lost, keep the dialog and put the seal on its button.</p>
+        <h3>Does it work with a keyboard and a screen reader?</h3>
+        <p>Yes. Focusing the button lifts the corner, Enter or Space peels the seal, and a second press runs the action. Escape cancels a peel. Screen readers hear the action’s name and that it’s sealed.</p>
+        <h3>What about touch screens and reduced motion?</h3>
+        <p>On touch, the corner tugs once when it scrolls into view to show where to pull, and peeling gives light vibration where the phone supports it. With reduced motion on, the seal fades away and back instead of peeling.</p>
+        <h3>Does it work with Next.js?</h3>
+        <p>Yes. The file starts with “use client”, so it works in the App Router. It needs React 19 and Tailwind CSS 4.</p>
+        <h3>Can I use it for something other than deleting?</h3>
+        <p>Yes. Both labels are yours to set. The dustbin icon is drawn inside the file, so swap it there for one that suits your action.</p>
+        <h3>Is it free?</h3>
+        <p>Yes. It’s open source under the MIT licence, for personal and commercial work.</p>
+        <h2>Dhruv Sharma</h2>
         <p>
-          Made by <a href="https://github.com/dhruxvsharma" rel="author">Dhruv Sharma</a>.
-          Source on <a href="https://github.com/dhruxvsharma/tamper-seal-button">GitHub</a>, MIT licensed.
+          I’m a designer learning design engineering, with a soft spot for interfaces you can feel. I also edit video and create content. Find me on
+          <a href="https://x.com/dhruxvsharma">X</a>, <a href="https://www.linkedin.com/in/dhruxvsharma/">LinkedIn</a> and
+          <a href="https://github.com/dhruxvsharma">GitHub</a>.
+        </p>
+        <p>
+          I also made <a href="https://bubble-wrap-button.vercel.app/">Bubble Wrap Button</a>, <a href="https://safety-match.vercel.app/">Safety Match</a> and
+          <a href="https://notchbar-kappa.vercel.app/">Notchbar</a>. The source for this one is on
+          <a href="https://github.com/dhruxvsharma/tamper-seal-button">GitHub</a>, MIT licensed.
         </p>
       </main>
     </div>

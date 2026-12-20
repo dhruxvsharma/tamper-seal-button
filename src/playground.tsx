@@ -1,6 +1,7 @@
 import * as React from "react";
 import { TamperSealButton } from "@/components/tamper-seal-button";
 import { cn } from "@/lib/utils";
+import { Icon } from "@/site/icons";
 
 const DEFAULTS = {
   children: "Delete project",
@@ -20,12 +21,12 @@ const SIZES: { value: Size; label: string; className?: string }[] = [
   { value: "large", label: "Large", className: "h-14" },
 ];
 
-const row = "relative flex h-11 items-center justify-between gap-4 overflow-hidden rounded-md border border-line bg-background px-3.5 text-sm";
+const row = "relative flex h-11 items-center justify-between gap-4 overflow-hidden rounded-[10px] bg-well px-4 text-[0.93rem]";
 
 function TextRow({ label, value, onChange, maxLength = 32, inputMode }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number; inputMode?: "numeric" }) {
   const id = React.useId();
   return (
-    <div className={cn(row, "focus-within:border-foreground/30")}>
+    <div className={cn(row, "focus-within:outline-2 focus-within:outline-ring")}>
       <label htmlFor={id} className="shrink-0 text-muted">
         {label}
       </label>
@@ -63,9 +64,9 @@ function SliderRow({
   const id = React.useId();
   const share = (value - min) / (max - min);
   return (
-    <div className={cn(row, "group cursor-ew-resize has-[:focus-visible]:border-foreground/30")}>
-      <span aria-hidden className="absolute inset-y-0 left-0 bg-ink/15 transition-[width] duration-75" style={{ width: `${share * 100}%` }} />
-      <span aria-hidden className="absolute inset-y-2 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${share * 100}%` }} />
+    <div className={cn(row, "group cursor-ew-resize has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring")}>
+      <span aria-hidden className="absolute inset-y-0 left-0 bg-foreground/[0.09] transition-[width] duration-75" style={{ width: `${share * 100}%` }} />
+      <span aria-hidden className="absolute inset-y-2 w-[3px] -translate-x-1/2 rounded-full bg-foreground/70" style={{ left: `${share * 100}%` }} />
       <label htmlFor={id} className="relative text-muted">
         {label}
       </label>
@@ -89,7 +90,7 @@ function SegmentRow<T extends string>({ label, value, options, onChange }: { lab
   return (
     <div className={cn(row, "pr-1")} role="radiogroup" aria-label={label}>
       <span className="text-muted">{label}</span>
-      <div className="flex gap-0.5 rounded-[5px] bg-foreground/[0.05] p-0.5">
+      <div className="flex gap-0.5">
         {options.map((option) => (
           <button
             key={option.value}
@@ -98,8 +99,8 @@ function SegmentRow<T extends string>({ label, value, options, onChange }: { lab
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-7 rounded-[4px] px-2.5 text-xs font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-              value === option.value && "bg-panel text-foreground shadow-[0_1px_2px_oklch(0_0_0/0.15)]",
+              "h-8 rounded-[7px] px-3 text-[0.82rem] font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+              value === option.value && "bg-segment text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.2)]",
             )}
           >
             {option.label}
@@ -114,9 +115,9 @@ function SwitchRow({ label, hint, on, onChange }: { label: string; hint: string;
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={cn(row, "w-full text-left focus-visible:outline-2 focus-visible:outline-ring")}>
       <span className="text-muted">
-        {label} <span className="hidden text-faint sm:inline">· {hint}</span>
+        {label} <span className="hidden text-subtle sm:inline">({hint})</span>
       </span>
-      <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-ink" : "bg-foreground/15")}>
+      <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-accent" : "bg-foreground/15")}>
         <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left]", on ? "left-[1.125rem]" : "left-0.5")} />
       </span>
     </button>
@@ -138,8 +139,6 @@ function toCode(settings: Settings, sound: boolean) {
   return `<TamperSealButton\n${props.map((prop) => `  ${prop}`).join("\n")}\n>\n  ${label}\n</TamperSealButton>`;
 }
 
-const iconProps = { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", className: "size-3.5" } as const;
-
 export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: boolean) => void }) {
   const [settings, setSettings] = React.useState<Settings>(DEFAULTS);
   const [copied, setCopied] = React.useState(false);
@@ -157,54 +156,53 @@ export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: b
   const size = SIZES.find((option) => option.value === settings.size)?.className;
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:grid-rows-[1fr_auto]">
-        <div className="blueprint relative flex min-h-72 flex-col border-b border-line lg:col-start-1 lg:row-start-1 lg:min-h-96 lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between px-4 pt-3.5 font-mono text-[0.68rem] uppercase tracking-wider text-faint sm:px-6">
-            <span>Fig. 5 · Your seal</span>
-            <span className="tabular-nums">{events > 0 ? `Torn ${events}×` : "Intact"}</span>
-          </div>
-          <div className="flex flex-1 items-center justify-center px-6 py-12">
-            {/* A new serial means a new roll of seals: start the button over. */}
-            <TamperSealButton
-              key={settings.serial || DEFAULTS.serial}
-              className={size}
-              sound={sound}
-              sealLabel={settings.sealLabel.trim() || DEFAULTS.sealLabel}
-              serial={settings.serial || DEFAULTS.serial}
-              tearThreshold={settings.tearThreshold}
-              resealAfter={settings.resealAfter}
-              onSealBreak={() => setEvents((count) => count + 1)}
-            >
-              {settings.children.trim() || DEFAULTS.children}
-            </TamperSealButton>
-          </div>
+    <div className="grid overflow-hidden rounded-[20px] bg-field shadow-[inset_0_0_0_1px_var(--line)] lg:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="flex min-w-0 flex-col">
+        <div className="relative flex min-h-72 flex-1 items-center justify-center px-4 py-16 sm:min-h-96">
+          {/* A new serial means a new roll of seals: start the button over. */}
+          <TamperSealButton
+            key={settings.serial || DEFAULTS.serial}
+            className={size}
+            sound={sound}
+            sealLabel={settings.sealLabel.trim() || DEFAULTS.sealLabel}
+            serial={settings.serial || DEFAULTS.serial}
+            tearThreshold={settings.tearThreshold}
+            resealAfter={settings.resealAfter}
+            onSealBreak={() => setEvents((count) => count + 1)}
+          >
+            {settings.children.trim() || DEFAULTS.children}
+          </TamperSealButton>
+          <p aria-live="polite" className="absolute inset-x-0 bottom-5 text-center text-sm text-subtle tabular-nums">
+            {events === 0 ? "Seal intact" : `${events} ${events === 1 ? "seal" : "seals"} broken`}
+          </p>
         </div>
-        <div className="relative order-last border-t border-line bg-panel lg:order-none lg:col-start-1 lg:row-start-2 lg:border-r">
-          <pre className="overflow-x-auto px-4 py-4 font-mono text-[0.76rem] leading-relaxed text-muted sm:px-6">
+        <div className="relative border-t border-line">
+          <pre className="overflow-x-auto px-5 py-5 font-mono text-[0.8rem] leading-relaxed text-muted sm:px-7" tabIndex={0} aria-label="Code for this button">
             <code>{code}</code>
           </pre>
           <button
             type="button"
             onClick={() => void navigator.clipboard?.writeText(code).then(() => setCopied(true))}
-            className="absolute right-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-background px-2 text-xs font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="btn !absolute top-3.5 right-3.5 !h-9 !rounded-[9px] bg-field !px-3 !text-[0.82rem]"
           >
-            <svg {...iconProps}>{copied ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" /></>}</svg>
+            <span key={String(copied)} className="swap-in">
+              <Icon name={copied ? "check" : "copy"} className="size-3.5" />
+            </span>
             {copied ? "Copied" : "Copy code"}
           </button>
         </div>
+      </div>
 
-      <div className="flex flex-col gap-2 p-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-sm font-medium">Make it yours</span>
+      <div className="flex flex-col gap-2 border-line p-4 max-lg:border-t sm:p-6 lg:border-l">
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="text-[1.05rem] font-semibold tracking-[-0.015em]">Settings</h3>
           <button
             type="button"
             disabled={!changed}
             onClick={() => setSettings(DEFAULTS)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-ring"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[0.82rem] font-medium text-muted transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
-            <svg {...iconProps}>
-              <path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5" />
-            </svg>
+            <Icon name="undo" className="size-3.5" />
             Reset
           </button>
         </div>
@@ -237,9 +235,6 @@ export function Playground({ sound, onSound }: { sound: boolean; onSound: (on: b
         />
         <SegmentRow label="Size" value={settings.size} options={SIZES} onChange={set("size")} />
         <SwitchRow label="Sound" hint="crackle, rip, reseal" on={sound} onChange={onSound} />
-        <p className="mt-2 text-pretty text-xs leading-relaxed text-faint">
-          Changes apply straight away. A new serial starts a fresh roll of seals.
-        </p>
       </div>
     </div>
   );
